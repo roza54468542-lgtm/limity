@@ -1771,6 +1771,8 @@ function fallbackCopy(txt){
 }
 function doCopy(btn){
   var c = byId(S.cards, btn.getAttribute('data-copy')); if (!c || !digits(c.number)) return toast('Номер не указан');
+  // счёт ФОП: открываем реквизиты с назначениями (КВЭДы), а не только IBAN
+  if (isFop(c)){ var fr = fopOfCard(c); if (fr) return openFop(fr); }
   copyText(numCopy(c)).then(function(){
     vib(12); btn.classList.add('done'); var l = btn.querySelector('.cl'); if (l) l.textContent = 'Скопирован';
     setTimeout(function(){ btn.classList.remove('done'); if (l) l.textContent = 'Копировать'; }, 1600);
@@ -3068,6 +3070,10 @@ $('#pSave').addEventListener('click', function(){
 /* ============ счета ФОП ============ */
 var FOP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
 var DEF_PURPOSE = "За надання послуг в сфері інформаційних технологій та комп'ютерних систем. Без ПДВ.";
+function fopOfCard(c){
+  var ib = ibanClean(c.number), l = fops();
+  return l.filter(function(f){ return ibanClean(f.iban) === ib; })[0] || l.filter(function(f){ return (f.owner || '').trim() === holderOf(c); })[0] || null;
+}
 function fops(){ var f = (S.set || {}).fops; return Array.isArray(f) ? f.filter(Boolean) : []; }
 function ibanClean(s){ return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 function ibanFmt(s){ return ibanClean(s).replace(/(.{4})(?=.)/g, '$1 '); }
