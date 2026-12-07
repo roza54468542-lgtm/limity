@@ -83,6 +83,7 @@ function vAdsPage(){
   return '<div class="chips-ex">' + EXCH.map(function(x){ var on = exOn(x[0]); return '<button type="button" aria-pressed="' + (x[0] === 'okx') + '"' + (on ? '' : ' disabled') + '>' + exBadge(x[0]) + (on ? '' : ' скоро') + '</button>'; }).join('') + '</div>' +
     '<div class="seg" id="adSide" style="--n:2"><span class="ind"></span><button type="button" data-ads="sell">Продажа USDT</button><button type="button" data-ads="buy">Покупка USDT</button></div>' +
     '<p class="note" id="adWarn" style="margin:0;color:var(--warn)" hidden>Включена автоторговля: в смену она сама двигает цену и перезапишет твою. Чтобы вести цену руками, выключи её в «Автоторговле».</p>' +
+    '<div id="adCash"></div>' +
     '<div class="adb" id="adMine"></div>' +
     '<section class="card"><h2>Стакан<span id="adCnt" class="cnt"></span></h2>' +
     '<div class="frow" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><div class="fl" style="margin:0;white-space:nowrap">Фильтр, USDT</div><label class="field" style="flex:1"><input id="adQuota" type="text" inputmode="numeric" placeholder="все" value="' + (AD && AD.quota ? AD.quota : '') + '"></label><button class="btn ghost sm" id="adRef" type="button" style="width:auto;padding:0 14px">Обновить</button></div>' +
@@ -139,3 +140,25 @@ document.addEventListener('click', function(e){
   if (g === 'fop'){ var f = fops()[0]; if (f) return openFop(f); return openFopEd(null); }
   if (g) return go(g);
 });
+
+/* ---------- деньги на картах — во вкладке «Покупка USDT» ---------- */
+var CASHOPEN = false;
+function cashBox(){
+  var list = S.cards.filter(function(c){ return !c.off; }).map(function(c){ return {c:c, b:cardBal(c)}; });
+  var known = list.filter(function(x){ return x.b !== null; }), none = list.length - known.length, sum = 0;
+  known.forEach(function(x){ sum += x.b; });
+  known.sort(function(a, b){ return b.b - a.b; });
+  var mine = AD && AD.mine && AD.mine.buy && AD.mine.buy[0], pr = mine && mine.price;
+  var h = '<section class="card cashb"><button type="button" class="cash-h" data-cash><span><small>На картах сейчас</small><b>' + money(sum, true) + '</b>' +
+    (pr ? '<small>≈ ' + sp(NF.format(Math.floor(sum / 100 / pr))) + ' USDT по ' + pr.toFixed(2) + '</small>' : '') + '</span><span class="cash-n">' + known.length + ' ' + plural(known.length, 'карта', 'карты', 'карт') + (none ? '<br><small>' + none + ' без баланса</small>' : '') + '<i>' + (CASHOPEN ? '▲' : '▼') + '</i></span></button>';
+  if (CASHOPEN) h += '<div class="cash-l">' + known.map(function(x){ return '<div><span>' + cardBadge(x.c, 'sm') + esc(x.c.holder || 'Без имени') + ' ••' + esc(last4(x.c)) + '</span><b' + (x.b < 0 ? ' style="color:var(--danger)"' : '') + '>' + money(x.b, true) + '</b></div>'; }).join('') +
+    (none ? '<p class="note" style="margin:4px 0 0">Без баланса: ' + list.filter(function(x){ return x.b === null; }).map(function(x){ return esc(x.c.holder || x.c.bank) + ' ••' + esc(last4(x.c)); }).join(', ') + '. Укажи баланс во вкладке «Карты».</p>' : '') + '</div>';
+  return h + '</section>';
+}
+var _renderAds = renderAds;
+renderAds = function(){
+  _renderAds();
+  var el = document.getElementById('adCash'); if (!el || !AD) return;
+  el.innerHTML = AD.side === 'buy' ? cashBox() : '';
+};
+document.addEventListener('click', function(e){ if (e.target.closest('[data-cash]')){ CASHOPEN = !CASHOPEN; renderAds(); } });
