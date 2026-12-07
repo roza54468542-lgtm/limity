@@ -3237,6 +3237,7 @@ function renderAds(){
       '<div class="note" style="margin:0">' + esc(a.methods || '') + (a.avail ? ' · ' + sp(NF.format(a.avail)) + ' USDT' : '') + (a.max ? ' · ' + moneyS(a.min * 100) + '–' + moneyS(a.max * 100) : '') + '</div>' +
       '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + a.price.toFixed(2) + '"><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button></div>' +
       '<div class="row2"><button type="button" class="go" data-adset>Поставить цену</button>' + (top ? '<button type="button" data-adtop="' + better.toFixed(2) + '">Стать №1: ' + better.toFixed(2) + '</button>' : '<span></span>') + '</div>' +
+      (AD.side === 'sell' ? '<div class="row2"><button type="button" data-admax>Макс USDT</button><span class="note" style="margin:0;align-self:center">весь USDT с баланса в объявление</span></div>' : '') +
       '<div class="row2"><button type="button" data-adtog="' + (adHidden(a) ? 1 : 0) + '">' + (adHidden(a) ? '▶️ Показать' : '⏸ Скрыть') + '</button><span class="note" style="margin:0;align-self:center">' + (top ? 'Лучшая чужая: ' + top.toFixed(2) : '') + '</span></div></div>';
   }).join('');
   var b = AD.book;
@@ -3250,10 +3251,10 @@ function renderAds(){
     return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
   }).join('');
 }
-$('#adSide').addEventListener('click', function(e){ var b = e.target.closest('[data-ads]'); if (!b || !AD) return; AD.side = b.getAttribute('data-ads'); AD.book = null; renderAds(); loadAds(); });
-$('#adRef').addEventListener('click', function(){ if (!AD) return; AD.quota = parseInt($('#adQuota').value, 10) || 0; AD.book = null; renderAds(); loadAds(); });
-$('#adMine').addEventListener('click', function(e){
-  var card = e.target.closest('[data-adid]'); if (!card) return;
+document.addEventListener('click', function(e){ var b = e.target.closest('#adSide [data-ads]'); if (!b || !AD) return; AD.side = b.getAttribute('data-ads'); AD.book = null; renderAds(); loadAds(); });
+document.addEventListener('click', function(e){ if (!e.target.closest('#adRef') || !AD) return; AD.quota = parseInt($('#adQuota').value, 10) || 0; AD.book = null; renderAds(); loadAds(); });
+document.addEventListener('click', function(e){
+  var card = e.target.closest('#adMine [data-adid]'); if (!card) return;
   var id = card.getAttribute('data-adid'), inp = card.querySelector('[data-adp]');
   var st = e.target.closest('[data-adst]');
   if (st){ var v = (parseFloat(String(inp.value).replace(',', '.')) || 0) + parseFloat(st.getAttribute('data-adst')); inp.value = v.toFixed(2); return; }
@@ -3265,6 +3266,12 @@ $('#adMine').addEventListener('click', function(e){
     var btn = card.querySelector('[data-adset]'); btn.disabled = true; btn.textContent = 'Ставлю…';
     okxReq('/adprice', {id:id, price:price}).then(function(){ vib(12); toast('Цена ' + price.toFixed(2) + ' поставлена'); loadAds(); })
       .catch(function(err){ toast('OKX: ' + err.message, 5000); btn.disabled = false; btn.textContent = 'Поставить цену'; });
+    return;
+  }
+  var mx = e.target.closest('[data-admax]');
+  if (mx){ mx.disabled = true; mx.textContent = 'Ставлю…';
+    okxReq('/admax', {id:id}).then(function(j){ vib(12); toast('В объявлении теперь ' + sp(NF.format(j.amount)) + ' USDT'); loadAds(); })
+      .catch(function(err){ toast('OKX: ' + err.message, 5000); mx.disabled = false; mx.textContent = 'Макс USDT'; });
     return;
   }
   var tg = e.target.closest('[data-adtog]');
