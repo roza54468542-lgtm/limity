@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, 'p2p')
 s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 css = open(os.path.join(P, 'src', 'p2p.css'), encoding='utf-8').read()
-js = open(os.path.join(P, 'src', 'p2p.js'), encoding='utf-8').read() + open(os.path.join(P, 'src', 'p2p2.js'), encoding='utf-8').read()
+js = open(os.path.join(P, 'src', 'p2p.js'), encoding='utf-8').read() + open(os.path.join(P, 'src', 'p2p2.js'), encoding='utf-8').read() + open(os.path.join(P, 'src', 'p2p3.js'), encoding='utf-8').read()
 sheets = open(os.path.join(P, 'src', 'sheets.html'), encoding='utf-8').read()
 
 def rep(old, new, count=1):

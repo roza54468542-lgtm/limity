@@ -1,0 +1,95 @@
+
+/* ================= редактор объявления: цена, количество, лимиты, время, условия ================= */
+var AE = null;
+function cardsCash(){ var s = 0; S.cards.forEach(function(c){ if (c.off) return; var b = cardBal(c); if (b !== null && b > 0) s += b; }); return s / 100; }
+function openAdEd(id){
+  AE = {id:id, ad:null, usdt:null, err:null, busy:false};
+  var side = AD && AD.side;
+  $('#aeTitle').textContent = side === 'buy' ? 'Покупка USDT' : 'Продажа USDT';
+  openSheet('sAdEd'); renderAe();
+  okxReq('/adget?id=' + encodeURIComponent(id)).then(function(j){ if (!AE || AE.id !== id) return; AE.ad = j.ad; AE.usdt = j.usdt; renderAe(); })
+    .catch(function(e){ if (AE && AE.id === id){ AE.err = e.message; renderAe(); } });
+}
+function aeNum(id){ var v = String(($('#' + id) || {}).value || '').replace(/\s/g, '').replace(',', '.'); return v === '' ? NaN : +v; }
+function aeCalc(){
+  if (!AE || !AE.ad) return;
+  var pr = aeNum('aePrice'), am = aeNum('aeAmt'), tot = pr > 0 && am > 0 ? Math.floor(pr * am) : 0;
+  $('#aeTot').textContent = tot ? '= ' + money(tot * 100, true) + ' на всё объявление' : '';
+  var mx = aeNum('aeMax'); $('#aeMaxWarn').hidden = !(tot && mx > tot);
+}
+function renderAe(){
+  if (!AE) return;
+  var el = $('#aeBody');
+  if (AE.err){ el.innerHTML = '<div class="empty">Не получилось загрузить: ' + esc(AE.err) + '</div>'; return; }
+  if (!AE.ad){ el.innerHTML = '<div class="empty">Загружаю объявление…</div>'; return; }
+  var a = AE.ad, buy = a.side === 'buy' || (AD && AD.side === 'buy'), cash = cardsCash(), u = AE.usdt || {};
+  var pay = [15, 30, 60, 120].indexOf(a.pay) > -1 ? a.pay : (a.pay || 15);
+  var fld = function(lbl, id, val, suf, mode, hint){ return '<div class="col"><div class="fl">' + lbl + '</div><label class="field"><input id="' + id + '" type="text" inputmode="' + (mode || 'decimal') + '" value="' + esc(val) + '" autocomplete="off">' + (suf ? '<span class="suf">' + suf + '</span>' : '') + '</label>' + (hint || '') + '</div>'; };
+  var h = '<div class="ae-st"><span class="adst' + (adHidden(a) ? ' off' : '') + '">' + (adHidden(a) ? 'СКРЫТО' : '● ПОКАЗАНО') + '</span><span class="note" style="margin:0">' + esc(a.methods || '') + (a.onHold ? ' · в ордерах ' + sp(NF.format(a.onHold)) + ' USDT' : '') + '</span></div>';
+  h += fld('Цена за 1 USDT', 'aePrice', a.price.toFixed(2), '₴');
+  h += '<div class="pr ae-pr"><button type="button" data-aest="-0.05">−5</button><button type="button" data-aest="-0.01">−1</button><button type="button" data-aest="0.01">+1</button><button type="button" data-aest="0.05">+5</button></div>';
+  h += fld('Количество в объявлении', 'aeAmt', String(a.avail), 'USDT', 'decimal', '<div class="note" id="aeTot" style="margin:4px 0 0"></div>');
+  h += '<div class="ae-q">' + (buy
+      ? '<button type="button" data-aeq="cash"' + (cash > 0 ? '' : ' disabled') + '>💳 Все деньги с карт<small>' + (cash > 0 ? money(cash * 100, true) : 'нет балансов') + '</small></button>'
+      : '<button type="button" data-aeq="all"' + (u.avail > 0 ? '' : ' disabled') + '>🪙 Весь USDT<small>' + (u.avail > 0 ? sp(NF.format(u.avail)) + ' свободно' : 'нет свободного') + '</small></button>') + '</div>';
+  h += fld('…или сумма в гривнах', 'aeUah', '', '₴', 'numeric', '<div class="note" style="margin:4px 0 0">Впиши — посчитаю USDT по цене выше и поставлю такой же макс. ордер.</div>');
+  h += '<div class="row2 ae-lim">' + fld('Мин. ордер', 'aeMin', String(Math.round(a.min)), '₴', 'numeric') + fld('Макс. ордер', 'aeMax', String(Math.round(a.max)), '₴', 'numeric') + '</div>';
+  h += '<div class="ae-q"><button type="button" data-aeq="maxall">Макс = вся сумма</button></div><p class="note" id="aeMaxWarn" style="margin:0;color:var(--warn)" hidden>Макс. больше суммы объявления — сохраню как всю сумму.</p>';
+  h += '<div class="col"><div class="fl">Время на оплату</div><div class="seg" id="aePay" style="--n:4"><span class="ind"></span>' + [15, 30, 60, 120].map(function(m){ return '<button type="button" data-aepay="' + m + '">' + m + ' мин</button>'; }).join('') + '</div></div>';
+  h += '<details class="ae-more"><summary>Требования к клиенту и тексты</summary>' +
+    '<div class="row2 ae-lim">' + fld('Мин. сделок у клиента', 'aeOrd', String(a.minOrders || 0), '', 'numeric') + fld('Мин. % завершения', 'aeRate', String(Math.round((a.minRate <= 1 ? a.minRate * 100 : a.minRate) || 0)), '%', 'numeric') + '</div>' +
+    '<div class="col"><div class="fl">Условия (видят все)</div><label class="field"><textarea id="aeRem" rows="3" maxlength="1000">' + esc(a.remark) + '</textarea></label></div>' +
+    '<div class="col"><div class="fl">Автосообщение при новом ордере</div><label class="field"><textarea id="aeMsg" rows="2" maxlength="1000">' + esc(a.autoMsg) + '</textarea></label></div></details>';
+  h += '<button type="button" class="btn" data-aesave>Сохранить объявление</button>';
+  h += '<button type="button" class="btn ghost sm" data-aetog="' + (adHidden(a) ? 1 : 0) + '">' + (adHidden(a) ? '▶️ Показать объявление' : '⏸ Скрыть объявление') + '</button>';
+  if (a.type && a.type !== 'limit') h += '<p class="note" style="margin:0;color:var(--warn)">Это плавающая цена (от курса). Сохранение поставит фиксированную цену из поля выше.</p>';
+  el.innerHTML = h;
+  AE.pay = pay; setSeg($('#aePay'), [15, 30, 60, 120].indexOf(pay)); pressSet($('#aePay'), 'data-aepay', String(pay));
+  aeCalc();
+}
+document.addEventListener('input', function(e){
+  if (!e.target) return;
+  if (e.target.id === 'aeUah'){ var v = aeNum('aeUah'), pr = aeNum('aePrice'); if (v > 0 && pr > 0){ var am1 = Math.floor(v / pr * 100) / 100; $('#aeAmt').value = String(am1); $('#aeMax').value = String(Math.floor(am1 * pr)); } }
+  if (/^ae(Price|Amt|Max|Min|Uah)$/.test(e.target.id)) aeCalc();
+});
+document.addEventListener('click', function(e){
+  var ed = e.target.closest('[data-aded]'); if (ed){ openAdEd(ed.getAttribute('data-aded')); return; }
+  var t = e.target.closest('#sAdEd [data-aest],#sAdEd [data-aeq],#sAdEd [data-aepay],#sAdEd [data-aesave],#sAdEd [data-aetog]'); if (!t || !AE || !AE.ad) return;
+  var pr = aeNum('aePrice');
+  if (t.hasAttribute('data-aest')){ $('#aePrice').value = (Math.round(((pr || AE.ad.price) + +t.getAttribute('data-aest')) * 100) / 100).toFixed(2); vib(8); return aeCalc(); }
+  if (t.hasAttribute('data-aepay')){ AE.pay = +t.getAttribute('data-aepay'); setSeg($('#aePay'), [15, 30, 60, 120].indexOf(AE.pay)); pressSet($('#aePay'), 'data-aepay', String(AE.pay)); return; }
+  if (t.hasAttribute('data-aeq')){
+    var q = t.getAttribute('data-aeq');
+    if (q === 'cash'){ if (!(pr > 0)) return toast('Сначала цена'); var am0 = Math.floor(cardsCash() / pr * 100) / 100; $('#aeAmt').value = String(am0); $('#aeMax').value = String(Math.floor(am0 * pr)); }
+    if (q === 'all'){ $('#aeAmt').value = String(AE.usdt.avail); if (pr > 0) $('#aeMax').value = String(Math.floor(AE.usdt.avail * pr)); }
+    if (q === 'maxall'){ var am = aeNum('aeAmt'); if (am > 0 && pr > 0) $('#aeMax').value = String(Math.floor(am * pr)); }
+    vib(8); return aeCalc();
+  }
+  if (t.hasAttribute('data-aetog')){
+    var on = t.getAttribute('data-aetog') === '1'; t.disabled = true;
+    return okxReq('/adstatus', {id:AE.id, on:on}).then(function(){ AE.ad.hidden = !on; AE.ad.status = on ? 'active' : 'hidden'; toast(on ? '🟢 Объявление показано' : '⏸ Объявление скрыто'); renderAe(); loadAds(); }).catch(function(err){ toast('OKX: ' + err.message, 5000); t.disabled = false; });
+  }
+  if (t.hasAttribute('data-aesave')){
+    var body = {id:AE.id, price:pr, amount:aeNum('aeAmt'), min:aeNum('aeMin'), max:aeNum('aeMax'), pay:AE.pay};
+    if ($('#aeOrd')){ body.minOrders = aeNum('aeOrd'); body.minRate = aeNum('aeRate'); body.remark = $('#aeRem').value; body.autoMsg = $('#aeMsg').value; }
+    if (!(body.price > 10)) return toast('Проверь цену');
+    if (!(body.amount > 0)) return toast('Проверь количество USDT');
+    if (!(body.min > 0)) return toast('Проверь мин. ордер');
+    if (!(body.max > 0)) body.max = Math.floor(body.amount * body.price);
+    if (AE.busy) return; AE.busy = true; t.disabled = true; t.textContent = 'Сохраняю на OKX…';
+    okxReq('/adedit', body).then(function(r){
+      vib([20, 40, 20]); toast('✅ Сохранено: ' + r.price.toFixed(2) + ' ₴, ' + sp(NF.format(r.amount)) + ' USDT, ' + moneyS(r.min * 100) + '–' + moneyS(r.max * 100), 4500);
+      closeSheet(); setTimeout(loadAds, 600);
+    }).catch(function(err){ toast('OKX: ' + err.message, 6000); }).then(function(){ if (AE){ AE.busy = false; } t.disabled = false; t.textContent = 'Сохранить объявление'; });
+  }
+});
+/* кнопка «Всё объявление» на каждой карточке во вкладке «Объявления» */
+var _renderAds2 = renderAds;
+renderAds = function(){
+  _renderAds2();
+  document.querySelectorAll('#adMine .adc[data-adid]').forEach(function(c){
+    if (c.querySelector('[data-aded]')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'ae-open'; b.setAttribute('data-aded', c.getAttribute('data-adid'));
+    b.innerHTML = '✏️ Изменить всё: количество, лимиты, время'; c.appendChild(b);
+  });
+};
