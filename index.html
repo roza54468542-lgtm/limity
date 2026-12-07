@@ -386,6 +386,21 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .iconbtn{width:42px;height:42px;border-radius:var(--r-md);background:var(--surface);display:grid;place-items:center;flex:none}
 .iconbtn:disabled{opacity:.3;cursor:default}
 .iconbtn svg{width:20px;height:20px}
+.adb{display:flex;flex-direction:column;gap:10px}
+.adc{background:var(--surface-2);border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;gap:10px}
+.adc .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.adc .h b{font-size:15px}.adc .h span{font-size:12.5px;color:var(--muted)}
+.adc .pr{display:flex;gap:6px;align-items:center}
+.adc .pr input{flex:1;min-width:0;height:44px;border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font:700 20px/1 var(--f-mono,monospace);text-align:center;border:1px solid var(--line)}
+.adc .pr button,.adc .row2 button{height:44px;padding:0 10px;border-radius:var(--r-sm);background:var(--bg);font-weight:700;font-size:14px;color:var(--ink)}
+.adc .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.adc .row2 .go{background:var(--ink);color:var(--bg)}
+.adbook{display:flex;flex-direction:column}
+.adbook .bkr{display:grid;grid-template-columns:22px 62px 1fr auto;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.adbook .bkr.me{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:8px}
+.adbook .bkr .bn{color:var(--muted);font-size:12px}.adbook .bkr .bp{font-weight:800;font-variant-numeric:tabular-nums}
+.adbook .bkr .bw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adbook .bkr .bw small{display:block;color:var(--muted);font-size:11.5px}
+.adbook .bkr .bl{text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
 .seg{display:flex;background:var(--surface-2);border-radius:var(--r-md);padding:3px;position:relative}
 .view>.seg{background:var(--surface)}
 .seg button{flex:1;padding:8px 4px;border-radius:var(--r-sm);font-size:13.5px;font-weight:600;color:var(--muted);position:relative;z-index:1;transition:color .25s;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -1054,6 +1069,19 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
   <p class="note" id="nNote" style="margin:0"></p>
   <label class="field"><input id="nVal" type="text" inputmode="decimal" autocomplete="off"><span class="suf">₴</span></label>
   <button class="btn" id="nSave" type="button">Сохранить</button>
+</section>
+
+<!-- Объявления OKX: цена своих и чужой стакан -->
+<section class="sheet" id="sAds" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+  <div class="grab"></div>
+  <div class="sh-h"><h3 id="adTitle">Объявления OKX</h3><button class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="seg" id="adSide" style="--n:2"><span class="ind"></span><button type="button" data-ads="sell">Продажа USDT</button><button type="button" data-ads="buy">Покупка USDT</button></div>
+  <p class="note" id="adWarn" style="margin:0;color:var(--warn)" hidden>Включена автоторговля: в смену она сама двигает цену и перезапишет твою. Чтобы вести цену руками, выключи её в «Автоторговле».</p>
+  <div class="adb" id="adMine"></div>
+  <div class="sec" style="margin:4px 0 0"><span>Стакан</span><span id="adCnt"></span></div>
+  <div class="frow" style="display:flex;gap:8px;align-items:center"><div class="fl" style="margin:0;white-space:nowrap">Фильтр, USDT</div><label class="field" style="flex:1"><input id="adQuota" type="text" inputmode="numeric" placeholder="все"></label><button class="btn ghost sm" id="adRef" type="button" style="width:auto;padding:0 14px">Обновить</button></div>
+  <div class="adbook" id="adBook"></div>
+  <p class="note" style="margin:0">Сверху лучшие цены для клиента: в продаже — дешевле, в покупке — дороже. Твоё объявление подсвечено. Платные объявления OKX тоже показываются как есть.</p>
 </section>
 
 <!-- OKX -->
@@ -2708,7 +2736,7 @@ function autoCardHtml(){
     (t.hint ? '<div class="note" style="white-space:pre-line;background:color-mix(in srgb,var(--warn) 14%,var(--surface));border-radius:12px;padding:10px 12px;color:var(--ink)"><b>✍️ Поставь руками в OKX:</b>\n' + esc(t.hint) + '</div>' : '') +
     (t.err ? '<p class="note" style="color:var(--danger)">' + esc(t.err) + '</p>' : '') +
     '<p class="note">Для работы нужен API-ключ OKX с правом «Торговля» (Trade). Начни с тестового режима: сервер будет только писать в Telegram, что сделал бы.</p>' +
-    '<div class="stack" style="margin-top:8px"><button class="btn ghost sm" data-act="autocfg">Настроить</button>' + (okxOn() ? (isOffline() ? '<button class="btn sm" data-act="goonline">▶️ В онлайн</button>' : '<button class="btn sm danger" data-act="gooffline">⛔ Выйти из онлайна</button>') : '') + '</div></section>';
+    '<div class="stack" style="margin-top:8px"><button class="btn ghost sm" data-act="autocfg">Настроить</button>' + (okxOn() ? '<button class="btn ghost sm" data-act="ads">📊 Объявления и стакан</button>' : '') + (okxOn() ? (isOffline() ? '<button class="btn sm" data-act="goonline">▶️ В онлайн</button>' : '<button class="btn sm danger" data-act="gooffline">⛔ Выйти из онлайна</button>') : '') + '</div></section>';
   return h;
 }
 /* ⛔ полный выход из онлайна: сервер скрывает ВСЕ объявления на OKX и ставит бота на паузу. Кнопка и на «Картах», и в настройках. */
@@ -2718,7 +2746,8 @@ function autoBtnHtml(){
   var okxOff = a.on && /офлайн на OKX/.test(t.status || '');
   var st = off ? 'не в онлайне' : !a.on ? 'выключена' : okxOff ? '🔴 на OKX «Офлайн» — включи «Онлайн» в приложении OKX' : t.hint ? '✍️ есть подсказка цены' : t.err ? 'есть ошибка' : (t.status || '…');
   var col = off || okxOff || t.err ? 'var(--danger)' : !a.on ? 'var(--muted)' : t.hint ? 'var(--warn)' : 'var(--ok)';
-  return '<button type="button" class="autobtn" data-act="autopanel"><i style="background:' + col + '"></i><span><b>Автоторговля' + (a.on && a.dry !== false ? ' · тест' : '') + '</b><small>' + esc(st) + '</small></span><em>›</em></button>';
+  return '<button type="button" class="autobtn" data-act="autopanel"><i style="background:' + col + '"></i><span><b>Автоторговля' + (a.on && a.dry !== false ? ' · тест' : '') + '</b><small>' + esc(st) + '</small></span><em>›</em></button>' +
+    (okxOn() ? '<button type="button" class="autobtn" data-act="ads" style="margin-top:8px"><i style="background:var(--accent)"></i><span><b>📊 Объявления и стакан</b><small>Цена своих объявлений, чужие цены</small></span><em>›</em></button>' : '');
 }
 function autoPanelHtml(){ return autoCardHtml().replace('<section class="card">', '<div>').replace(/<\/section>$/, '</div>').replace('<h2>Автоторговля OKX', '<h2 style="display:none">'); }
 function openAutoPanel(){ $('#apBody').innerHTML = autoPanelHtml(); openSheet('sAutoP'); }
@@ -2726,6 +2755,7 @@ document.addEventListener('click', function(e){
   var b = e.target.closest('#apBody [data-act]'); if (!b) return;
   var a = b.getAttribute('data-act');
   if (a === 'autocfg') return openAuto();
+  if (a === 'ads') return openAds();
   if (a === 'gooffline') return setOnline(false);
   if (a === 'goonline') return setOnline(true);
 });
@@ -2735,7 +2765,8 @@ function onlineBarHtml(){
   if (!okxOn()) return '';
   var off = isOffline();
   return '<section class="card onl' + (off ? ' off' : '') + '"><div class="onl-t"><b>' + (off ? '⛔ Не в онлайне' : '🟢 Онлайн') + '</b><span>' + (off ? 'Объявления скрыты, бот на паузе' : 'Объявления ведёт автоторговля') + '</span></div>' +
-    (off ? '<button class="btn sm" data-act="goonline">▶️ В онлайн</button>' : '<button class="btn sm danger" data-act="gooffline">⛔ Выйти из онлайна</button>') + '</section>';
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" data-act="ads" style="width:auto;padding:0 14px">📊 Объявления</button>' +
+    (off ? '<button class="btn sm" data-act="goonline">▶️ В онлайн</button>' : '<button class="btn sm danger" data-act="gooffline">⛔ Выйти из онлайна</button>') + '</div></section>';
 }
 function setOnline(on){
   var t = S.set || {}, btn = document.querySelector(on ? '[data-act=goonline]' : '[data-act=gooffline]');
@@ -3157,6 +3188,79 @@ $('#feDel').addEventListener('click', function(){
   toast('ФОП удалён'); closeSheet(); render();
 });
 
+
+/* ============ объявления OKX: своя цена + чужой стакан ============ */
+var AD = null;
+function okxReq(path, body){
+  var t = S.set || {};
+  return fetch(String(t.okxUrl).replace(/\/+$/, '') + path, body ? {method:'POST', headers:{'x-app-key':t.okxKey, 'content-type':'application/json'}, body:JSON.stringify(body)} : {headers:{'x-app-key':t.okxKey}})
+    .then(function(r){ return r.json().then(function(j){ if (!r.ok || j.ok === false) throw new Error(j.error || ('ошибка ' + r.status)); return j; }); });
+}
+function openAds(){
+  if (!okxOn()) return toast('Сначала подключи OKX в настройках');
+  var q = +(tradeCfg().quota) || 0;
+  AD = AD || {side:'sell', mine:null, book:null, quota:q};
+  $('#adQuota').value = AD.quota ? String(AD.quota) : '';
+  openSheet('sAds'); renderAds(); loadAds();
+}
+function loadAds(){
+  AD.loading = true; renderAds();
+  var side = AD.side;
+  Promise.all([okxReq('/ads').catch(function(e){ return {err:e.message}; }), okxReq('/book?side=' + side + (AD.quota ? '&quota=' + AD.quota : '')).catch(function(e){ return {err:e.message}; })])
+    .then(function(r){ AD.loading = false; AD.mine = r[0]; if (side === AD.side) AD.book = r[1]; renderAds(); });
+}
+function adStatusTxt(s){ s = String(s || '').toLowerCase(); return /hid|off|close/.test(s) ? 'скрыто' : /show|on|active|1/.test(s) || !s ? 'показано' : s; }
+function adHidden(a){ return /hid|off|close/.test(String(a.status || '').toLowerCase()); }
+function renderAds(){
+  if (!AD) return;
+  setSeg($('#adSide'), AD.side === 'buy' ? 1 : 0); pressSet($('#adSide'), 'data-ads', AD.side);
+  var m = AD.mine || {}, mine = (m[AD.side] || []);
+  $('#adWarn').hidden = !m.autoOn;
+  var bookAds = (AD.book && AD.book.ads) || [], others = bookAds.filter(function(x){ return !x.mine; });
+  var top = others[0] ? others[0].price : 0;
+  if (AD.loading && !AD.mine) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Загружаю…</div>';
+  else if (m.err || m[AD.side + 'Err']) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Не получилось: ' + esc(m.err || m[AD.side + 'Err']) + '</div>';
+  else if (!mine.length) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Своих объявлений на ' + (AD.side === 'sell' ? 'продажу' : 'покупку') + ' нет.</div>';
+  else $('#adMine').innerHTML = mine.map(function(a){
+    var pos = -1; bookAds.forEach(function(x, i){ if (x.id === a.id) pos = i; });
+    var better = AD.side === 'sell' ? Math.round((top - 0.01) * 100) / 100 : Math.round((top + 0.01) * 100) / 100;
+    return '<div class="adc" data-adid="' + esc(a.id) + '"><div class="h"><b>' + (AD.side === 'sell' ? 'Продажа' : 'Покупка') + (pos > -1 ? ' · №' + (pos + 1) + ' в стакане' : '') + '</b><span>' + esc(adStatusTxt(a.status)) + '</span></div>' +
+      '<div class="note" style="margin:0">' + esc(a.methods || '') + (a.avail ? ' · ' + sp(NF.format(a.avail)) + ' USDT' : '') + (a.max ? ' · ' + moneyS(a.min * 100) + '–' + moneyS(a.max * 100) : '') + '</div>' +
+      '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + a.price.toFixed(2) + '"><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button></div>' +
+      '<div class="row2"><button type="button" class="go" data-adset>Поставить цену</button>' + (top ? '<button type="button" data-adtop="' + better.toFixed(2) + '">Стать №1: ' + better.toFixed(2) + '</button>' : '<span></span>') + '</div>' +
+      '<div class="row2"><button type="button" data-adtog="' + (adHidden(a) ? 1 : 0) + '">' + (adHidden(a) ? '▶️ Показать' : '⏸ Скрыть') + '</button><span class="note" style="margin:0;align-self:center">' + (top ? 'Лучшая чужая: ' + top.toFixed(2) : '') + '</span></div></div>';
+  }).join('');
+  var b = AD.book;
+  $('#adCnt').textContent = b && b.ads ? b.ads.length : '';
+  if (!b) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Загружаю…</div>';
+  else if (b.err) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Не получилось: ' + esc(b.err) + '</div>';
+  else if (!b.ads.length) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Пусто.</div>';
+  else $('#adBook').innerHTML = b.ads.map(function(x, i){
+    return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + (i + 1) + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
+  }).join('');
+}
+$('#adSide').addEventListener('click', function(e){ var b = e.target.closest('[data-ads]'); if (!b || !AD) return; AD.side = b.getAttribute('data-ads'); AD.book = null; renderAds(); loadAds(); });
+$('#adRef').addEventListener('click', function(){ if (!AD) return; AD.quota = parseInt($('#adQuota').value, 10) || 0; AD.book = null; renderAds(); loadAds(); });
+$('#adMine').addEventListener('click', function(e){
+  var card = e.target.closest('[data-adid]'); if (!card) return;
+  var id = card.getAttribute('data-adid'), inp = card.querySelector('[data-adp]');
+  var st = e.target.closest('[data-adst]');
+  if (st){ var v = (parseFloat(String(inp.value).replace(',', '.')) || 0) + parseFloat(st.getAttribute('data-adst')); inp.value = v.toFixed(2); return; }
+  var tp = e.target.closest('[data-adtop]');
+  if (tp){ inp.value = tp.getAttribute('data-adtop'); }
+  if (tp || e.target.closest('[data-adset]')){
+    var price = parseFloat(String(inp.value).replace(',', '.'));
+    if (!(price > 10)){ shake(inp); return toast('Впиши цену, например 46.25'); }
+    var btn = card.querySelector('[data-adset]'); btn.disabled = true; btn.textContent = 'Ставлю…';
+    okxReq('/adprice', {id:id, price:price}).then(function(){ vib(12); toast('Цена ' + price.toFixed(2) + ' поставлена'); loadAds(); })
+      .catch(function(err){ toast('OKX: ' + err.message, 5000); btn.disabled = false; btn.textContent = 'Поставить цену'; });
+    return;
+  }
+  var tg = e.target.closest('[data-adtog]');
+  if (tg){ var on = tg.getAttribute('data-adtog') === '1'; tg.disabled = true;
+    okxReq('/adstatus', {id:id, on:on}).then(function(){ toast(on ? 'Объявление показано' : 'Объявление скрыто'); loadAds(); }).catch(function(err){ toast('OKX: ' + err.message, 5000); tg.disabled = false; });
+  }
+});
 /* ============ клики ============ */
 var SORTS = ['pct','left','bal','adv','out'];
 document.addEventListener('click', function(e){
@@ -3189,6 +3293,7 @@ document.addEventListener('click', function(e){
   if (a === 'autocfg') return openAuto();
   if (a === 'gooffline') return setOnline(false);
   if (a === 'goonline') return setOnline(true);
+  if (a === 'ads') return openAds();
   if (a === 'fees') return openFees();
   if (a === 'editpers') return openPers(S.person);
   if (a === 'cureset'){ PR.custom = null; savePrefs(); applyTheme(); return render(); }
