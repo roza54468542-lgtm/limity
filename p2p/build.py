@@ -7,7 +7,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, 'p2p')
 s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 css = open(os.path.join(P, 'src', 'p2p.css'), encoding='utf-8').read()
-js = open(os.path.join(P, 'src', 'p2p.js'), encoding='utf-8').read()
+js = open(os.path.join(P, 'src', 'p2p.js'), encoding='utf-8').read() + open(os.path.join(P, 'src', 'p2p2.js'), encoding='utf-8').read()
+sheets = open(os.path.join(P, 'src', 'sheets.html'), encoding='utf-8').read()
 
 def rep(old, new, count=1):
     global s
@@ -58,18 +59,19 @@ rep("var PREF_KEY = 'limity-prefs';", "var PREF_KEY = 'p2p-prefs';\ntry { if (!l
 rep("  ['custom','Своя',", "  ['terminal','Терминал','#07090C','#0E1217','#2EBD85','#161C24'],\n  ['bank','Банк','#F3F1EC','linear-gradient(135deg,#1F4D3A,#0F2A20)','#1F4D3A','#FFFFFF'],\n  ['neat','Аккуратный','#F6F7F9','#0F172A','#4F46E5','#FFFFFF'],\n  ['stark','Старк','radial-gradient(circle at 70% 0,#5A2A0A,#05070D 70%)','linear-gradient(135deg,#FFB547,#FF7A28)','#FFB547','#0B1220'],\n  ['custom','Своя',")
 rep("view:'cards', person:null", "view:'home', person:null")
 rep("var TITLES = {cards:'Карты', hist:'История', settings:'Настройки', profit:'Профит', warm:'Прогрев'};",
-    "var TITLES = {home:'P2P', orders:'Ордера', ads:'Объявления', chats:'Чаты', more:'Ещё', cards:'Карты', hist:'История', settings:'Настройки', profit:'Профит', warm:'Прогрев'};")
+    "var TITLES = {home:'P2P', orders:'Ордера', ads:'Объявления', chats:'Чаты', more:'Ещё', clients:'Клиенты', appeals:'Апелляции', cards:'Карты', hist:'История', settings:'Настройки', profit:'Профит', warm:'Прогрев'};")
+rep('<div class="toast" id="toast"', sheets + '<div class="toast" id="toast"')
 
 # --- рендер: новые экраны; «Объявления» не перерисовываем на каждое обновление базы (чтобы не стирать введённую цену) ---
 rep("  if (!S.ready.c || !S.ready.o) return;\n  var v = $('#view')",
     "  if (!S.ready.c || !S.ready.o) return;\n  if (S.view === 'ads' && !enter && document.getElementById('adMine')) return;\n  var v = $('#view')")
 rep("  v.innerHTML = S.view === 'hist' ? vHist() : S.view === 'settings' ? vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();",
-    "  v.innerHTML = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsCard() + vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();\n  if (S.view === 'ads' && okxOn()) setTimeout(enterAds, 0);")
+    "  v.innerHTML = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsCard() + vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();\n  if (S.view === 'ads' && okxOn()) setTimeout(enterAds, 0);")
 rep("  $('#topSub').textContent = S.view === 'cards' && S.person ?",
     "  $('#fab').hidden = !(S.view === 'cards' || S.view === 'profit' || S.view === 'warm' || S.view === 'hist');\n  $('#topSub').textContent = S.view === 'home' ? cap(new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'})) : S.view === 'cards' && S.person ?")
 # вкладка «Ещё» подсвечивается и для её подразделов
 rep("  document.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view)",
-    "  var navV = {hist:'more', warm:'more', settings:'more'}[S.view] || S.view;\n  document.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === navV)")
+    "  var navV = {hist:'more', warm:'more', settings:'more', clients:'more', appeals:'more'}[S.view] || S.view;\n  document.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === navV)")
 # кнопка «Объявления и стакан» ведёт на вкладку
 rep("function openAds(){\n  if (!okxOn()) return toast('Сначала подключи OKX в настройках');",
     "function openAds(){\n  if (!okxOn()) return toast('Сначала подключи OKX в настройках');\n  if (document.querySelector('.sheet.on')) closeSheet();\n  return go('ads');")

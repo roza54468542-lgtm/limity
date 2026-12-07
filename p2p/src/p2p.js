@@ -57,13 +57,13 @@ function vSummary(){
 }
 
 /* ---------- Ордера ---------- */
-function ordStatus(o){ return o.status === 'new' ? '<span class="ostat new">' + (o.paymentStatus && /paid|1/.test(String(o.paymentStatus).toLowerCase()) ? 'оплачен' : 'идёт') + '</span>' : o.status === 'completed' ? '<span class="ostat done">завершён</span>' : '<span class="ostat cancel">отменён</span>'; }
+function ordStatus(o){ return o.status === 'new' ? '<span class="ostat new">' + (/^(paid|confirmed)$/.test(String(o.paymentStatus || '').toLowerCase()) ? 'оплачен' : 'идёт') + '</span>' : o.status === 'completed' ? '<span class="ostat done">завершён</span>' : '<span class="ostat cancel">отменён</span>'; }
 function ordTime(o){ if (!o.created) return ''; var d = new Date(o.created), t = d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}); return kyivDay(o.created) === kyivDay() ? t : d.toLocaleDateString('ru-RU', {day:'numeric', month:'short'}) + ' ' + t; }
 function ordRow(o){
   var buy = o.side === 'buy';
   return '<button class="ordr" type="button" data-p2ord="' + esc(o.id) + '"><span class="sd ' + (buy ? 'buy' : 'sell') + '">' + (buy ? 'BUY' : 'SELL') + '</span>' +
     '<span class="md"><b>' + money(o.fiat || 0, true) + '</b><span>' + exBadge(o.ex) + esc(o.counterparty || '—') + (o.crypto ? ' · ' + sp(NF.format(+o.crypto)) + ' USDT' : '') + (o.unitPrice ? ' · ' + esc(o.unitPrice) : '') + '</span></span>' +
-    '<span class="rt">' + ordStatus(o) + '<span>' + ordTime(o) + '</span></span></button>';
+    '<span class="rt">' + ordStatus(o) + (ordDeadline(o) ? '<span class="tmr" data-dl="' + ordDeadline(o) + '">⏱ ' + timerTxt(ordDeadline(o)) + '</span>' : '<span>' + ordTime(o) + '</span>') + '</span></button>';
 }
 function vOrders(){
   var f = P2.ordF, ex = P2.ex;
@@ -73,7 +73,7 @@ function vOrders(){
   var subs = [['open','Открытые'],['all','Все'],['buy','Покупки'],['sell','Продажи']], ix = 0; subs.forEach(function(x, i){ if (x[0] === f) ix = i; });
   h += '<div class="seg" style="--n:4"><span class="ind" style="--idx:' + ix + '"></span>' + subs.map(function(x){ return '<button data-p2of="' + x[0] + '" aria-pressed="' + (x[0] === f) + '">' + x[1] + '</button>'; }).join('') + '</div>';
   h += '<section class="card">' + (list.length ? '<div class="ordl">' + list.slice(0, 120).map(ordRow).join('') + '</div>' : '<div class="empty">' + (f === 'open' ? 'Открытых ордеров нет.' : 'Ордеров за последние 7 дней нет.') + '</div>') + '</section>';
-  h += '<p class="note">Здесь ордера за последние 7 дней. Нажми на ордер, чтобы увидеть детали, карты и квитанции. Чат, «Я оплатил» и отпуск USDT появятся на следующем этапе.</p>';
+  h += '<p class="note">Здесь ордера за последние 7 дней. Нажми на ордер, чтобы увидеть детали, карты и квитанции. Внутри — чат с клиентом, карта, таймер, «Я оплатил» и отпуск USDT.</p>';
   return h;
 }
 
@@ -111,8 +111,8 @@ function vMore(){
     it('debts', '🤝', 'Долги и ручные сделки', 'Кто кому должен USDT, сделки вне бирж') +
     it('fop', '🏢', 'Счета ФОП и КВЭДы', 'Реквизиты с назначениями — копировать в одно нажатие') +
     it('auto', '🤖', 'Автоторговля', 'Место в стакане, суммы, смена') +
-    it('', '👥', 'Клиенты', 'История, заметки, чёрный список', true) +
-    it('', '⚖️', 'Апелляции', 'Спорные ордера со статусом', true) +
+    it('clients', '👥', 'Клиенты', 'История, заметки, чёрный список') +
+    it('appeals', '⚖️', 'Апелляции', 'Спорные ордера со статусом и заметками') +
     it('settings', '⚙️', 'Настройки', 'Стиль, плотность, биржи, Telegram, карты') +
     '</div></section>';
 }
@@ -130,7 +130,7 @@ applyDense();
 document.addEventListener('click', function(e){
   var t = e.target.closest('[data-p2go],[data-p2ord],[data-p2ex],[data-p2of],[data-p2dense]'); if (!t || t.closest('.sheet')) return;
   if (t.hasAttribute('data-p2dense')){ PR.dense = !PR.dense; savePrefs(); applyDense(); return render(); }
-  if (t.hasAttribute('data-p2ord')){ var o = byId(S.orders, t.getAttribute('data-p2ord')); if (o) openOrder(o); return; }
+  if (t.hasAttribute('data-p2ord')){ var o = byId(S.orders, t.getAttribute('data-p2ord')); if (o) openOx(o); return; }
   if (t.hasAttribute('data-p2ex')){ P2.ex = t.getAttribute('data-p2ex'); return render(); }
   if (t.hasAttribute('data-p2of')){ P2.ordF = t.getAttribute('data-p2of'); return render(); }
   var g = t.getAttribute('data-p2go');

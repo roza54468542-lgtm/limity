@@ -2531,6 +2531,25 @@ $('#cInn').addEventListener('input', function(e){ var d = digits(e.target.value)
 $('#cStatus').addEventListener('click', function(e){ var b = e.target.closest('[data-cs]'); if (b){ CD.off = b.getAttribute('data-cs') === 'off'; syncCard(); } });
 $('#cIban').addEventListener('input', function(e){ var el = e.target, f = ibanFmt(ibanClean(el.value).slice(0, 29)); if (f !== el.value) el.value = f; });
 $('#cNum').addEventListener('input', function(e){ var el = e.target, f = CD && CD.fop ? ibanFmt(ibanClean(el.value).slice(0, 29)) : fmtCard(digits(el.value).slice(0, 16)); if (f !== el.value) el.value = f; });
+/* банк по первым 6 цифрам: сначала свои карты с тем же BIN, потом сервер (binlist) */
+var BINQ = {};
+$('#cNum').addEventListener('input', function(){
+  if (CD && CD.fop) return;
+  var d = digits($('#cNum').value), bk = $('#cBank'); if (d.length < 6 || bk.value.trim()) return;
+  var bin = d.slice(0, 6), own = S.cards.filter(function(c){ return !isFop(c) && digits(c.number).slice(0, 6) === bin && c.bank; })[0];
+  if (own){ bk.value = own.bank; toast('Банк по номеру: ' + own.bank); return; }
+  if (BINQ[bin] || !okxOn()) return; BINQ[bin] = 1;
+  var t = S.set || {};
+  fetch(String(t.okxUrl).replace(/\/+$/, '') + '/bin?n=' + bin, {headers:{'x-app-key':t.okxKey}}).then(function(r){ return r.json(); }).then(function(j){
+    if (j && j.ok && j.bank && !bk.value.trim()){ var nm = bankFromBin(j.bank); bk.value = nm; toast('Банк по номеру: ' + nm); }
+  }).catch(function(){});
+});
+function bankFromBin(n){
+  var x = String(n).toLowerCase();
+  var map = [[/universal|монобанк|monobank/, 'Монобанк'], [/privat/, 'ПриватБанк'], [/first ukrainian|fuib|pumb|пумб/, 'ПУМБ'], [/oschad|state savings/, 'Ощадбанк'], [/alfa|sense/, 'Sense Bank'], [/a-bank|akcent|accent/, 'А-Банк'], [/otp/, 'OTP Bank'], [/raiffeisen/, 'Райффайзен'], [/ukrsib/, 'УкрСиббанк'], [/ukrgas/, 'Укргазбанк'], [/idea/, 'Idea Bank'], [/credit agricole/, 'Креди Агриколь'], [/pivdenny|південний/, 'Банк Південний'], [/taskombank|таском/, 'Таскомбанк']];
+  for (var i = 0; i < map.length; i++) if (map[i][0].test(x)) return map[i][1];
+  return n;
+}
 $('#cSave').addEventListener('click', function(){
   var holder = $('#cHolder').value.trim().slice(0, 30), bank = $('#cBank').value.trim().slice(0, 30), num = CD.fop ? ibanClean($('#cNum').value) : digits($('#cNum').value);
   var lo = $('#cOut').value.trim() ? parseMoney($('#cOut').value) : 0, li = $('#cIn').value.trim() ? parseMoney($('#cIn').value) : 0;

@@ -1,0 +1,29 @@
+<!-- P2P: ордер + чат -->
+<section class="sheet" id="sOx" role="dialog" aria-modal="true" aria-labelledby="oxTitle">
+  <div class="grab"></div>
+  <div class="sh-h"><h3 id="oxTitle">Ордер</h3><button class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="oxBody" class="stack" style="gap:10px"></div>
+  <div class="fl" style="margin-top:4px">Чат</div>
+  <div class="chatbox" id="oxChat"></div>
+  <div class="qph" id="oxPh"></div>
+  <div class="chatin"><button type="button" id="oxImg" aria-label="Фото">📎</button><input id="oxFile" type="file" accept="image/*,application/pdf" hidden><label class="field"><input id="oxIn" type="text" maxlength="1000" placeholder="Сообщение клиенту" autocomplete="off"></label><button type="button" id="oxSend" aria-label="Отправить">➤</button></div>
+</section>
+<!-- P2P: к какому ордеру квитанция -->
+<section class="sheet" id="sBr" role="dialog" aria-modal="true" aria-labelledby="brTitle">
+  <div class="grab"></div>
+  <div class="sh-h"><h3 id="brTitle">К какому ордеру?</h3><button class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p class="note" style="margin:0">Сервер не уверен: подходит несколько открытых покупок. Выбери нужную — он отметит «Я оплатил» и отправит квитанцию в чат.</p>
+  <div class="stack" id="brList"></div>
+</section>
+<!-- P2P: клиент -->
+<section class="sheet" id="sCl" role="dialog" aria-modal="true" aria-labelledby="clTitle">
+  <div class="grab"></div>
+  <div class="sh-h"><h3 id="clTitle">Клиент</h3><button class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="col"><div class="fl">Заметка</div><label class="field"><textarea id="clNote" rows="2" maxlength="200" placeholder="Например: платит долго, только Моно"></textarea></label></div>
+  <div class="col"><div class="fl">Метки через запятую</div><label class="field"><input id="clTags" type="text" maxlength="80" placeholder="ВИП, постоянный"></label></div>
+  <button class="togrow" id="clBlack" type="button"><span>⛔ Чёрный список<span class="cnt" style="display:block;font-weight:500;margin-top:2px">При новом ордере — красное предупреждение в Telegram и приложении</span></span><span class="switch" id="clBlackSw" role="switch" aria-checked="false"></span></button>
+  <button class="btn" id="clSave" type="button">Сохранить</button>
+  <div class="fl">Ордера за 7 дней</div>
+  <div class="ordl" id="clHist"></div>
+</section>
+

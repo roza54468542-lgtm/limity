@@ -126,3 +126,39 @@
 :root[data-theme="stark"] .card,:root[data-theme="stark"] .sum-tile{background:rgba(11,18,32,.85);box-shadow:inset 0 0 0 1px rgba(255,181,71,.2),0 0 22px -12px rgba(255,120,40,.6)}
 :root[data-theme="stark"] .card h2,:root[data-theme="stark"] .lbl{color:var(--accent);letter-spacing:.16em}
 :root[data-theme="stark"] .btn,:root[data-theme="stark"] .fabx{background:var(--accent);color:#1A0E00;box-shadow:0 0 22px -4px rgba(255,181,71,.8)}
+
+/* ================= этап 2: ордер, чат, светофор ================= */
+.tmr{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tmr.late{color:var(--danger)}
+.oxh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.oxcp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px}
+.oxcp b{font-size:15px}.oxcp small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.oxcard{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px;width:100%;text-align:left;color:inherit}
+.oxcard small{display:block;color:var(--muted);font-size:12px}.oxcard b{font-size:16px;letter-spacing:.02em}.oxcard .cl{font-size:12px;font-weight:700;color:var(--accent)}
+.light{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r-md);padding:12px;font-size:13.5px;line-height:1.4}
+.light i{width:18px;height:18px;border-radius:50%;flex:none;margin-top:1px}
+.light.green{background:color-mix(in srgb,var(--ok) 14%,transparent)}.light.green i{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+.light.yellow{background:color-mix(in srgb,var(--warn) 16%,transparent)}.light.yellow i{background:var(--warn);box-shadow:0 0 12px var(--warn)}
+.light.red{background:color-mix(in srgb,var(--danger) 14%,transparent)}.light.red i{background:var(--danger);box-shadow:0 0 12px var(--danger)}
+.light.wait{background:var(--surface-2)}.light.wait i{background:var(--muted)}
+.btn.rel{height:58px;font-size:17px}
+.btn.rel.green{background:var(--ok);color:#fff}.btn.rel.yellow{background:var(--warn);color:#1a1200}.btn.rel.red{background:var(--danger);color:#fff}
+.chatbox{background:var(--surface-2);border-radius:var(--r-md);padding:10px;max-height:42vh;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:82%;padding:7px 10px;border-radius:14px;font-size:14px;line-height:1.35;display:flex;flex-direction:column;gap:3px;word-break:break-word}
+.msg.them{align-self:flex-start;background:var(--surface);border-bottom-left-radius:4px}
+.msg.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg small{font-size:10.5px;opacity:.65;align-self:flex-end}
+.msg img{max-width:220px;max-height:260px;border-radius:10px;display:block}
+.qph{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.qph button{flex:none;height:32px;padding:0 12px;border-radius:999px;background:var(--surface-2);font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+.chatin{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center}
+.chatin>button{height:44px;border-radius:var(--r-sm);background:var(--surface-2);font-size:18px;color:var(--ink)}
+.chatin #oxSend{background:var(--ink);color:var(--bg)}
+.chatin #oxSend:disabled{opacity:.4}
+#sOx .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.apl{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:6px}
+.apl-m{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.apl-m textarea{width:100%;min-height:54px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--ink);padding:8px;border:0;font:inherit}
+.p2p textarea{font:inherit}
+.field:has(textarea),.sheet .field:has(textarea){height:auto;padding:8px 13px;align-items:stretch}
+.field textarea{border:0;background:none;outline:none;flex:1;min-width:0;font-size:15px;line-height:1.4;resize:vertical;color:var(--ink)}
