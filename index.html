@@ -3206,23 +3206,32 @@ function openAds(){
 function loadAds(){
   AD.loading = true; renderAds();
   var side = AD.side;
-  Promise.all([okxReq('/ads').catch(function(e){ return {err:e.message}; }), okxReq('/book?side=' + side + (AD.quota ? '&quota=' + AD.quota : '')).catch(function(e){ return {err:e.message}; })])
-    .then(function(r){ AD.loading = false; AD.mine = r[0]; if (side === AD.side) AD.book = r[1]; renderAds(); });
+  // каждую часть показываем, как только она пришла
+  okxReq('/ads').catch(function(e){ return {err:e.message}; }).then(function(r){ AD.loading = false; AD.mine = r; renderAds(); });
+  okxReq('/book?side=' + side + (AD.quota ? '&quota=' + AD.quota : '')).catch(function(e){ return {err:e.message}; }).then(function(r){ if (side === AD.side){ AD.book = r; renderAds(); } });
 }
-function adStatusTxt(s){ s = String(s || '').toLowerCase(); return /hid|off|close/.test(s) ? 'скрыто' : /show|on|active|1/.test(s) || !s ? 'показано' : s; }
+function adStatusTxt(s){ s = String(s || '').toLowerCase(); return /hid|off|close/.test(s) ? 'скрыто' : 'показано'; }
+/* реклама OKX: платное объявление стоит сверху не по порядку цены */
+function adPromo(list, side){
+  // в первых трёх: объявление хуже следующего по цене (в продаже дороже, в покупке дешевле) — значит, его подняла реклама
+  var out = {};
+  for (var i = 0; i < Math.min(3, list.length - 1); i++){ var a = list[i].price, b = list[i + 1].price; if (!list[i].mine && (side === 'sell' ? a > b : a < b)) out[i] = 1; }
+  return out;
+}
 function adHidden(a){ return /hid|off|close/.test(String(a.status || '').toLowerCase()); }
 function renderAds(){
   if (!AD) return;
   setSeg($('#adSide'), AD.side === 'buy' ? 1 : 0); pressSet($('#adSide'), 'data-ads', AD.side);
   var m = AD.mine || {}, mine = (m[AD.side] || []);
   $('#adWarn').hidden = !m.autoOn;
-  var bookAds = (AD.book && AD.book.ads) || [], others = bookAds.filter(function(x){ return !x.mine; });
-  var top = others[0] ? others[0].price : 0;
+  var bookAds = (AD.book && AD.book.ads) || [], promo = adPromo(bookAds, AD.side);
+  var others = bookAds.filter(function(x, i){ return !x.mine && !promo[i]; }).map(function(x){ return x.price; });
+  var top = others.length ? (AD.side === 'sell' ? Math.min.apply(null, others) : Math.max.apply(null, others)) : 0;
   if (AD.loading && !AD.mine) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Загружаю…</div>';
   else if (m.err || m[AD.side + 'Err']) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Не получилось: ' + esc(m.err || m[AD.side + 'Err']) + '</div>';
   else if (!mine.length) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Своих объявлений на ' + (AD.side === 'sell' ? 'продажу' : 'покупку') + ' нет.</div>';
   else $('#adMine').innerHTML = mine.map(function(a){
-    var pos = -1; bookAds.forEach(function(x, i){ if (x.id === a.id) pos = i; });
+    var pos = -1, rank = 0; bookAds.forEach(function(x, i){ if (promo[i]) return; rank++; if (pos < 0 && (x.id === a.id || (x.mine && Math.abs(x.price - a.price) < 0.005))) pos = rank - 1; });
     var better = AD.side === 'sell' ? Math.round((top - 0.01) * 100) / 100 : Math.round((top + 0.01) * 100) / 100;
     return '<div class="adc" data-adid="' + esc(a.id) + '"><div class="h"><b>' + (AD.side === 'sell' ? 'Продажа' : 'Покупка') + (pos > -1 ? ' · №' + (pos + 1) + ' в стакане' : '') + '</b><span>' + esc(adStatusTxt(a.status)) + '</span></div>' +
       '<div class="note" style="margin:0">' + esc(a.methods || '') + (a.avail ? ' · ' + sp(NF.format(a.avail)) + ' USDT' : '') + (a.max ? ' · ' + moneyS(a.min * 100) + '–' + moneyS(a.max * 100) : '') + '</div>' +
@@ -3236,7 +3245,9 @@ function renderAds(){
   else if (b.err) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Не получилось: ' + esc(b.err) + '</div>';
   else if (!b.ads.length) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Пусто.</div>';
   else $('#adBook').innerHTML = b.ads.map(function(x, i){
-    return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + (i + 1) + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
+    if (promo[i]) return '<div class="bkr"><span class="bn">⭐</span><span class="bp" style="color:var(--muted)">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.nick || '—') + '<small>реклама OKX, стоит сверху не по цене</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + '</span></div>';
+    var nPos = 0; for (var j = 0; j <= i; j++) if (!promo[j]) nPos++;
+    return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
   }).join('');
 }
 $('#adSide').addEventListener('click', function(e){ var b = e.target.closest('[data-ads]'); if (!b || !AD) return; AD.side = b.getAttribute('data-ads'); AD.book = null; renderAds(); loadAds(); });
