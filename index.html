@@ -3520,7 +3520,7 @@ function computeCircles(deals, opts) {
   outDays.forEach(function (o, i) { o.restQ = i === outDays.length - 1 ? cq : null; o.restAvg = i === outDays.length - 1 && cq > 0 ? cu / cq : null; });
   return { days: outDays, byDay: outDays.reduce(function (a, o) { a[o.day] = o; return a; }, {}), sale: sale, rest: { q: cq, avg: cq > 0 ? cu / cq : null }, circles: circles, open: open };
 }
-function circMode(){ return PS.set.mode !== 'avg'; }   // по умолчанию — кола
+function circMode(){ return false; }   // кола убраны: профит всегда по средней цене запаса
 function sumDays(list){
   var r = {profit:0, bU:0, bQ:0, sU:0, sQ:0, n:0, days:list.length, plus:0, minus:0, best:null, worst:null, over:0, noCost:0};
   list.forEach(function(g){
@@ -3889,7 +3889,7 @@ function vStats(){
     '<div class="kpi"><small>Лучший день</small><b class="pos">' + (ms.best ? signed(ms.best.profit, true) : '—') + '</b><em>' + (ms.best ? shortDate(ms.best.day) : '') + '</em></div>' +
     '<div class="kpi"><small>Худший день</small><b class="' + (ms.worst ? pnlCls(ms.worst.profit) : '') + '">' + (ms.worst ? signed(ms.worst.profit, true) : '—') + '</b><em>' + (ms.worst ? shortDate(ms.worst.day) : '') + '</em></div></div>';
   h += warnHtml(days);
-  h += circMode() ? circlesHtml(m) : '<section class="card"><h2>Как считать</h2><div class="seg" style="--n:2"><span class="ind" style="--idx:1"></span><button data-pact="mcirc" aria-pressed="false">Кола</button><button data-pact="mavg" aria-pressed="true">Средняя цена</button></div></section>';
+  // переключатель «Кола / Средняя цена» убран — считаем только по средней цене
   if (!days.length) return h + '<section class="card"><div class="empty">За ' + esc(monthLabel(m).toLowerCase()) + ' сделок нет.</div></section>';
   // профит по дням
   var dflt = days[days.length - 1];
