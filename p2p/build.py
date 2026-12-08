@@ -56,7 +56,7 @@ rx(r'<!-- Объявления OKX: цена своих и чужой стака
 
 # --- настройки и состояние ---
 rep("var PREF_KEY = 'limity-prefs';", "var PREF_KEY = 'p2p-prefs';\ntry { if (!localStorage.getItem('p2p-prefs') && localStorage.getItem('limity-prefs')) localStorage.setItem('p2p-prefs', localStorage.getItem('limity-prefs')); } catch(e){}")
-rep("  ['custom','Своя',", "  ['terminal','Терминал','#07090C','#0E1217','#2EBD85','#161C24'],\n  ['bank','Банк','#F3F1EC','linear-gradient(135deg,#1F4D3A,#0F2A20)','#1F4D3A','#FFFFFF'],\n  ['neat','Аккуратный','#F6F7F9','#0F172A','#4F46E5','#FFFFFF'],\n  ['stark','Старк','radial-gradient(circle at 70% 0,#5A2A0A,#05070D 70%)','linear-gradient(135deg,#FFB547,#FF7A28)','#FFB547','#0B1220'],\n  ['custom','Своя',")
+rep("  ['custom','Своя',", "  ['pro','Строгий','#0A0C10','#111419','#4C8DFF','#191D24'],\n  ['terminal','Терминал','#07090C','#0E1217','#2EBD85','#161C24'],\n  ['bank','Банк','#F3F1EC','linear-gradient(135deg,#1F4D3A,#0F2A20)','#1F4D3A','#FFFFFF'],\n  ['neat','Аккуратный','#F6F7F9','#0F172A','#4F46E5','#FFFFFF'],\n  ['stark','Старк','radial-gradient(circle at 70% 0,#5A2A0A,#05070D 70%)','linear-gradient(135deg,#FFB547,#FF7A28)','#FFB547','#0B1220'],\n  ['custom','Своя',")
 rep("view:'cards', person:null", "view:'home', person:null")
 rep("var TITLES = {cards:'Карты', hist:'История', settings:'Настройки', profit:'Профит', warm:'Прогрев'};",
     "var TITLES = {home:'P2P', orders:'Ордера', ads:'Объявления', chats:'Чаты', more:'Ещё', clients:'Клиенты', appeals:'Апелляции', cards:'Карты', hist:'История', settings:'Настройки', profit:'Профит', warm:'Прогрев'};")
@@ -83,6 +83,8 @@ s = s.replace('Открой «Лимиты»', 'Открой P2P')
 # --- код P2P перед регистрацией service worker ---
 rep("if ('serviceWorker' in navigator && location.protocol === 'https:'", js + "\nif ('serviceWorker' in navigator && location.protocol === 'https:'")
 
+# один раз переводим на «Строгий» (просили серьёзнее); дальше стиль можно сменить в настройках
+rep("applyTheme();\n\nvar S = {", "if (!PR.proV){ PR.proV = 1; PR.theme = 'pro'; PR.shape = 'std'; savePrefs(); }\napplyTheme();\n\nvar S = {")
 open(os.path.join(P, 'index.html'), 'w', encoding='utf-8').write(s)
 # config и иконки берём у «Лимитов»; свой service worker и манифест — в p2p/
 shutil.copyfile(os.path.join(ROOT, 'config.js'), os.path.join(P, 'config.js'))
