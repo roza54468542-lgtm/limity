@@ -40,6 +40,8 @@ function vSummary(){
   var h = '<section class="sum-hero"><div><div class="l">Профит сегодня</div><div class="v">' + (prof < 0 ? '−' : '') + money(Math.abs(prof), true) + '</div>' + est + '</div>' +
     '<div class="row"><div><small>За месяц</small><b>' + money(mp, true) + '</b></div><div><small>Сделок сегодня</small><b>' + today.length + '</b></div><div><small>Оборот</small><b>' + moneyS(turn) + '</b></div></div></section>';
 
+  h += glassesCard(C, td);
+
   // онлайн: все биржи + по каждой
   if (okxOn()){
     var off = isOffline();
@@ -176,3 +178,29 @@ renderAds = function(){
   el.innerHTML = AD.side === 'buy' ? cashBox() : '';
 };
 document.addEventListener('click', function(e){ if (e.target.closest('[data-cash]')){ CASHOPEN = !CASHOPEN; renderAds(); } });
+
+/* ---------- кола как стаканы: продажа = объём стакана, покупки его наливают ---------- */
+var GLC = 0;
+function glassSvg(fill, done){
+  var id = 'gl' + (++GLC), H = 66, top = 6, y = top + H * (1 - Math.max(0, Math.min(1, fill)));
+  var path = 'M8 6H56L50 70Q49 73 46 73H18Q15 73 14 70Z';
+  return '<svg viewBox="0 0 64 78" class="gls' + (done ? ' done' : '') + '" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + path + '"/></clipPath></defs>' +
+    '<g clip-path="url(#' + id + ')"><rect class="lq" x="0" y="' + y.toFixed(1) + '" width="64" height="80"/>' + (fill > 0.02 && fill < 0.99 ? '<path class="wv" d="M0 ' + y.toFixed(1) + ' q8 -3 16 0 t16 0 t16 0 t16 0 v4 H0z"/>' : '') + '</g>' +
+    '<path class="gl" d="' + path + '"/><path class="hl" d="M13 12L17 64"/></svg>';
+}
+function glassesCard(C, td){
+  if (!C || !C.circles || !C.circles.length) return '';
+  var m = td.slice(0, 7);
+  var list = C.circles.filter(function(c){ return c.day.slice(0, 7) === m && (!c.done || c.day === td); });
+  if (!list.length) return '';
+  list = list.slice(-6);
+  var dl = function(d){ var x = new Date(d + 'T12:00:00'); return d === td ? 'Сегодня' : x.toLocaleDateString('ru-RU', {day:'numeric', month:'short'}); };
+  var needU = 0; list.forEach(function(c){ if (!c.done) needU += (c.need || 0) * (c.avgSell || 0); });
+  return '<section class="card glc"><h2>Кола<span class="cnt">' + (needU > 0 ? 'докупить ≈ ' + moneyS(needU) : 'всё налито') + '</span></h2><div class="glr">' +
+    list.map(function(c){
+      var f = c.fill || 0, pct = Math.round(f * 100);
+      return '<button type="button" class="glw" data-p2go="profit"><span class="gd">' + dl(c.day) + '</span>' + glassSvg(f, c.done) +
+        '<b>' + (c.done ? '✓' : pct + '%') + '</b><small>продано ' + moneyS(c.sU) + '</small>' +
+        (c.done ? '<small class="gp' + ((c.profit || 0) < 0 ? ' neg' : '') + '">' + ((c.profit || 0) < 0 ? '−' : '+') + moneyS(Math.abs(c.profit || 0)).replace('−', '') + '</small>' : '<small>ещё ≈ ' + moneyS((c.need || 0) * (c.avgSell || 0)) + '</small>') + '</button>';
+    }).join('') + '</div><p class="note" style="margin:6px 0 0">Каждая продажа — стакан. Покупки наливают сначала самый старый. Полный стакан — профит записан.</p></section>';
+}

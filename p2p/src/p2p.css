@@ -242,3 +242,20 @@
 
 .sum-hero .est{font-size:13px;line-height:1.35;margin-top:6px;opacity:.85}
 :root[data-theme="pro"] .sum-hero .est{color:var(--warn);opacity:1}
+
+/* стаканы-кола */
+.glr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.glr::-webkit-scrollbar{display:none}
+.glw{flex:1 0 74px;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:var(--r-md);color:inherit;text-align:center}
+.glw:active{background:var(--surface-2)}
+.glw .gd{font-size:11.5px;color:var(--muted);font-weight:600}
+.glw b{font-size:15px;font-variant-numeric:tabular-nums;margin-top:2px}
+.glw small{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.glw small.gp{color:var(--ok);font-weight:700}.glw small.gp.neg{color:var(--danger)}
+.gls{width:50px;height:62px;margin-top:4px}
+.gls .gl{fill:none;stroke:color-mix(in srgb,var(--ink) 45%,transparent);stroke-width:2.2;stroke-linejoin:round}
+.gls .hl{stroke:color-mix(in srgb,var(--ink) 18%,transparent);stroke-width:2;stroke-linecap:round}
+.gls .lq,.gls .wv{fill:color-mix(in srgb,var(--accent) 70%,transparent);transition:y .6s ease}
+.gls .wv{fill:color-mix(in srgb,var(--accent) 90%,#fff 10%)}
+.gls.done .lq,.gls.done .wv{fill:color-mix(in srgb,var(--ok) 75%,transparent)}
+.gls.done .gl{stroke:var(--ok)}
