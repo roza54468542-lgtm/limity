@@ -3644,7 +3644,11 @@ document.addEventListener('click', function(e){
       var mm = AD.mine || {}; ['sell','buy'].forEach(function(sd){ (mm[sd] || []).forEach(function(x){ if (x.id === id){ x.price = price; if (r && r.id){ if (AD.draft && AD.draft[id] !== undefined){ AD.draft[r.id] = AD.draft[id]; delete AD.draft[id]; } x.id = r.id; } } }); });
       renderAds(); setTimeout(loadAds, 3000);
     })
-      .catch(function(err){ toast('OKX: ' + err.message, 5000); btn.disabled = false; btn.textContent = 'Поставить цену'; });
+      .catch(function(err){
+        toast(err.message, 6000); btn.disabled = false; btn.textContent = 'Поставить цену';
+        var old = card.querySelector('.aderr'); if (old) old.remove();
+        btn.insertAdjacentHTML('afterend', '<p class="note aderr" style="color:var(--danger);margin:4px 0 0">⚠️ ' + esc(err.message) + '</p>');
+      });
     return;
   }
   var mx = e.target.closest('[data-admax]');
