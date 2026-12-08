@@ -93,3 +93,4 @@ renderAds = function(){
     b.innerHTML = '✏️ Изменить всё: количество, лимиты, время'; c.appendChild(b);
   });
 };
+if (/[?&]debug/.test(location.search)) window.__p2p = {S:S, render:render, PROF:PROF, go:function(v){ S.view = v; render(); }};

@@ -399,6 +399,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .adbook .bkr{display:grid;grid-template-columns:22px 62px 1fr auto;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
 .adbook .bkr.me{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:8px}
 .adbook .bkr .bn{color:var(--muted);font-size:12px}.adbook .bkr .bp{font-weight:800;font-variant-numeric:tabular-nums}
+.adc .pr input.draft{box-shadow:inset 0 0 0 2px var(--warn)}
 .adc.adoff{box-shadow:inset 0 0 0 2px var(--danger)}.adc.adoff .pr,.adc.adoff .note{opacity:.6}.adc .h span.adst{font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}.adc .h span.adst.off{color:#fff;background:var(--danger)}
 .adbook .bkr .bw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adbook .bkr .bw small{display:block;color:var(--muted);font-size:11.5px}
 .adbook .bkr .bl{text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
@@ -1035,7 +1036,9 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
     <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
     <span><b>Загрузить квитанцию</b><span id="oDropHint">Скрин или PDF из банка. Карта, сумма и дата заполнятся сами</span></span>
   </button>
-  <input type="file" id="oFile" accept="image/*,application/pdf,.pdf" multiple hidden>
+  <input type="file" id="oFile" accept="image/*" multiple hidden>
+  <input type="file" id="oFilePdf" accept="application/pdf,.pdf,image/*" multiple hidden>
+  <button class="btn ghost sm" id="oPdf" type="button" style="margin-top:-4px">PDF-квитанция из файлов</button>
   <div class="ocr" id="oOcr" hidden>
     <img id="oImg" alt="Квитанция">
     <div class="mid">
@@ -1350,7 +1353,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
   <div class="fl" style="margin-top:4px">Чат</div>
   <div class="chatbox" id="oxChat"></div>
   <div class="qph" id="oxPh"></div>
-  <div class="chatin"><button type="button" id="oxImg" aria-label="Фото">📎</button><input id="oxFile" type="file" accept="image/*,application/pdf" hidden><label class="field"><input id="oxIn" type="text" maxlength="1000" placeholder="Сообщение клиенту" autocomplete="off"></label><button type="button" id="oxSend" aria-label="Отправить">➤</button></div>
+  <div class="chatin"><button type="button" id="oxImg" aria-label="Фото">📎</button><input id="oxFile" type="file" accept="image/*" hidden><label class="field"><input id="oxIn" type="text" maxlength="1000" placeholder="Сообщение клиенту" autocomplete="off"></label><button type="button" id="oxSend" aria-label="Отправить">➤</button></div>
 </section>
 <!-- P2P: к какому ордеру квитанция -->
 <section class="sheet" id="sBr" role="dialog" aria-modal="true" aria-labelledby="brTitle">
@@ -1569,13 +1572,19 @@ var S = {cards:[], ops:[], set:{}, orders:[], bot:{}, view:'home', person:null, 
 var store = null;
 
 function byId(list, id){ for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
-function opsOf(cardId, m, dir){ return S.ops.filter(function(o){ return o.card === cardId && o.date && o.date.slice(0,7) === m && (!dir || o.dir === dir) && o.lim !== false; }); }
-function opsMonth(cardId, m, dir){ return S.ops.filter(function(o){ return o.card === cardId && o.date && o.date.slice(0,7) === m && o.dir === dir && o.bal !== false; }); }
+/* индекс движений по картам: пересобирается, только когда пришёл новый список из базы (раньше каждый подсчёт перебирал все движения) */
+var OPIX = {ref:null, by:{}};
+function opsByCard(id){
+  if (OPIX.ref !== S.ops){ var by = {}; (S.ops || []).forEach(function(o){ (by[o.card] || (by[o.card] = [])).push(o); }); OPIX = {ref:S.ops, by:by}; }
+  return OPIX.by[id] || [];
+}
+function opsOf(cardId, m, dir){ return opsByCard(cardId).filter(function(o){ return o.date && o.date.slice(0,7) === m && (!dir || o.dir === dir) && o.lim !== false; }); }
+function opsMonth(cardId, m, dir){ return opsByCard(cardId).filter(function(o){ return o.date && o.date.slice(0,7) === m && o.dir === dir && o.bal !== false; }); }
 /* баланс карты: введённый вручную + все движения после этого */
 function cardBal(c){
   if (typeof c.bal !== 'number') return null;
   var b = c.bal, t = c.balTs || 0;
-  S.ops.forEach(function(o){ if (o.card === c.id && o.bal !== false && (o.ts || 0) > t) b += o.dir === 'in' ? o.amount : -o.amount - (o.fee || 0); });
+  opsByCard(c.id).forEach(function(o){ if (o.bal !== false && (o.ts || 0) > t) b += o.dir === 'in' ? o.amount : -o.amount - (o.fee || 0); });
   return b;
 }
 /* комиссия банка за отправку: % от суммы (не меньше минимума) + фикс. Задаётся в настройках по банку. */
@@ -1875,13 +1884,16 @@ function vHist(){
   var tOut = sum(list.filter(function(o){ return o.dir === 'out'; })), tIn = sum(list.filter(function(o){ return o.dir === 'in'; }));
   h += '<section class="card"><div class="kv"><span>Отправлено</span><b>' + money(tOut) + '</b></div><div class="kv"><span>Получено</span><b style="color:var(--ok)">' + money(tIn) + '</b></div><div class="kv"><span>Записей</span><b>' + list.length + '</b></div></section>';
   if (!list.length) return h + '<section class="card"><div class="empty">За ' + esc(monthLabel(m).toLowerCase()) + ' записей нет.</div></section>';
-  var groups = [], cur = null;
-  list.forEach(function(o){ if (!cur || cur.d !== o.date){ cur = {d:o.date, items:[]}; groups.push(cur); } cur.items.push(o); });
+  var groups = [], cur = null, lim = S.histN || 150, more = list.length - lim;
+  if (S.histKey !== m + dir){ S.histKey = m + dir; lim = S.histN = 150; more = list.length - lim; }
+  list.slice(0, lim).forEach(function(o){ if (!cur || cur.d !== o.date){ cur = {d:o.date, items:[]}; groups.push(cur); } cur.items.push(o); });
   groups.forEach(function(g){
     h += '<div class="dayh"><span>' + esc(dayLabel(g.d)) + '</span><span>' + money(sum(g.items.filter(function(o){ return o.dir === 'out'; })), true) + '</span></div><section class="card" style="padding-block:6px">' + g.items.map(opRow).join('') + '</section>';
   });
+  if (more > 0) h += '<button class="btn ghost sm" type="button" data-hmore>Показать ещё (осталось ' + more + ')</button>';
   return h;
 }
+document.addEventListener('click', function(e){ if (e.target.closest('[data-hmore]')){ S.histN = (S.histN || 150) + 300; render(); } });
 /* безкарт: ордера, где деньги прошли мимо моих карт (вилки) — в лимиты не идут, в профит идут как обычно */
 function bezHtml(m){
   var list = S.orders.filter(function(o){ return o.bezkart > 0 && o.status !== 'cancelled' && orderDate(o).slice(0, 7) === m; }).sort(function(a, b){ return (b.created || 0) - (a.created || 0); });
@@ -2311,6 +2323,8 @@ $('#undoBtn').addEventListener('click', function(){
   tgSend('↩️ Последняя запись отменена');
 });
 $('#oDrop').addEventListener('click', function(){ $('#oFile').click(); });
+$('#oPdf').addEventListener('click', function(){ $('#oFilePdf').click(); });
+$('#oFilePdf').addEventListener('change', function(e){ var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; if (fs.length) startReceipts(fs, true); });
 $('#oFile').addEventListener('change', function(e){ var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; if (fs.length) startReceipts(fs, true); });
 
 /* ---------- распознавание ---------- */
@@ -3443,9 +3457,8 @@ function openAds(){
   if (!okxOn()) return toast('Сначала подключи OKX в настройках');
   if (document.querySelector('.sheet.on')) closeSheet();
   return go('ads');
-  var q = +(tradeCfg().quota) || 0;
-  AD = AD || {side:'sell', mine:null, book:null, quota:q};
-  $('#adQuota').value = AD.quota ? String(AD.quota) : '';
+  AD = AD || {side:'sell', mine:null, book:null, uah:PR.bookUah !== undefined ? PR.bookUah : 4000};
+  $('#adQuota').value = AD.uah ? String(AD.uah) : '';
   openSheet('sAds'); renderAds(); loadAds();
 }
 function loadAds(){
@@ -3453,7 +3466,7 @@ function loadAds(){
   var side = AD.side;
   // каждую часть показываем, как только она пришла
   okxReq('/ads').catch(function(e){ return {err:e.message}; }).then(function(r){ AD.loading = false; AD.mine = r; renderAds(); });
-  okxReq('/book?side=' + side + (AD.quota ? '&quota=' + AD.quota : '')).catch(function(e){ return {err:e.message}; }).then(function(r){ if (side === AD.side){ AD.book = r; renderAds(); } });
+  okxReq('/book?side=' + side + (AD.uah ? '&uah=' + AD.uah : '')).catch(function(e){ return {err:e.message}; }).then(function(r){ if (side === AD.side){ AD.book = r; renderAds(); } });
 }
 function adStatusTxt(s){ s = String(s || '').toLowerCase(); return /hid|off|close/.test(s) ? 'скрыто' : 'показано'; }
 /* реклама OKX: платное объявление стоит сверху не по порядку цены */
@@ -3463,11 +3476,13 @@ function adPromo(list, side){
   for (var i = 0; i < Math.min(3, list.length - 1); i++){ var a = list[i].price, b = list[i + 1].price; if (!list[i].mine && (side === 'sell' ? a > b : a < b)) out[i] = 1; }
   return out;
 }
+document.addEventListener('input', function(e){ var inp = e.target; if (!inp || !inp.hasAttribute || !inp.hasAttribute('data-adp') || !AD) return; var c = inp.closest('[data-adid]'); if (!c) return; AD.draft = AD.draft || {}; AD.draft[c.getAttribute('data-adid')] = inp.value; inp.classList.add('draft'); });
 function adHidden(a){ return a.hidden === true || /hid|off|close/.test(String(a.status || '').toLowerCase()); }
 function renderAds(){
   if (!AD) return;
   setSeg($('#adSide'), AD.side === 'buy' ? 1 : 0); pressSet($('#adSide'), 'data-ads', AD.side);
-  var m = AD.mine || {}, mine = (m[AD.side] || []);
+  var m = AD.mine || {}, mine = (m[AD.side] || []).slice().sort(function(a, b){ return String(a.methods || '').localeCompare(String(b.methods || '')) || (a.min || 0) - (b.min || 0); });
+  AD.draft = AD.draft || {};
   $('#adWarn').hidden = !m.autoOn;
   var bookAds = (AD.book && AD.book.ads) || [], promo = adPromo(bookAds, AD.side);
   var others = bookAds.filter(function(x, i){ return !x.mine && !promo[i]; }).map(function(x){ return x.price; });
@@ -3479,7 +3494,7 @@ function renderAds(){
     var pos = -1, rank = 0; bookAds.forEach(function(x, i){ if (promo[i]) return; rank++; if (pos < 0 && (x.id === a.id || (x.mine && Math.abs(x.price - a.price) < 0.005))) pos = rank - 1; });
     return '<div class="adc' + (adHidden(a) ? ' adoff' : '') + '" data-adid="' + esc(a.id) + '"><div class="h"><b>' + (AD.side === 'sell' ? 'Продажа' : 'Покупка') + (pos > -1 && !adHidden(a) ? ' · №' + (pos + 1) + ' в стакане' : '') + '</b><span class="adst' + (adHidden(a) ? ' off' : '') + '">' + (adHidden(a) ? 'СКРЫТО' : '● ПОКАЗАНО') + '</span></div>' +
       '<div class="note" style="margin:0">' + esc(a.methods || '') + (a.avail ? ' · ' + sp(NF.format(a.avail)) + ' USDT' : '') + (a.max ? ' · ' + moneyS(a.min * 100) + '–' + moneyS(a.max * 100) : '') + '</div>' +
-      '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + a.price.toFixed(2) + '"><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button></div>' +
+      '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + esc(AD.draft[a.id] !== undefined ? AD.draft[a.id] : a.price.toFixed(2)) + '"' + (AD.draft[a.id] !== undefined && AD.draft[a.id] !== a.price.toFixed(2) ? ' class="draft"' : '') + '><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button></div>' +
       '<div class="row2" style="grid-template-columns:1fr"><button type="button" class="go" data-adset>Поставить цену</button></div>' +
       (AD.side === 'sell' ? '<div class="row2"><button type="button" data-admax>Макс USDT</button><span class="note" style="margin:0;align-self:center">весь USDT с баланса в объявление</span></div>' : '') +
       '<div class="row2"><button type="button" data-adtog="' + (adHidden(a) ? 1 : 0) + '">' + (adHidden(a) ? '▶️ Показать' : '⏸ Скрыть') + '</button><span class="note" style="margin:0;align-self:center">' + (top ? 'Лучшая чужая: ' + top.toFixed(2) : '') + '</span></div></div>';
@@ -3496,19 +3511,25 @@ function renderAds(){
   }).join('');
 }
 document.addEventListener('click', function(e){ var b = e.target.closest('#adSide [data-ads]'); if (!b || !AD) return; AD.side = b.getAttribute('data-ads'); AD.book = null; renderAds(); loadAds(); });
-document.addEventListener('click', function(e){ if (!e.target.closest('#adRef') || !AD) return; AD.quota = parseInt($('#adQuota').value, 10) || 0; AD.book = null; renderAds(); loadAds(); });
+document.addEventListener('click', function(e){ if (!e.target.closest('#adRef') || !AD) return; AD.uah = parseInt(String($('#adQuota').value).replace(/\D/g, ''), 10) || 0; PR.bookUah = AD.uah; savePrefs(); AD.book = null; renderAds(); loadAds(); });
 document.addEventListener('click', function(e){
   var card = e.target.closest('#adMine [data-adid]'); if (!card) return;
   var id = card.getAttribute('data-adid'), inp = card.querySelector('[data-adp]');
   var st = e.target.closest('[data-adst]');
-  if (st){ var v = (parseFloat(String(inp.value).replace(',', '.')) || 0) + parseFloat(st.getAttribute('data-adst')); inp.value = v.toFixed(2); return; }
+  if (st){ var v = (parseFloat(String(inp.value).replace(',', '.')) || 0) + parseFloat(st.getAttribute('data-adst')); inp.value = v.toFixed(2); AD.draft = AD.draft || {}; AD.draft[id] = inp.value; inp.classList.add('draft'); return; }
   var tp = e.target.closest('[data-adtop]');
   if (tp){ inp.value = tp.getAttribute('data-adtop'); }
   if (tp || e.target.closest('[data-adset]')){
     var price = parseFloat(String(inp.value).replace(',', '.'));
     if (!(price > 10)){ shake(inp); return toast('Впиши цену, например 46.25'); }
     var btn = card.querySelector('[data-adset]'); btn.disabled = true; btn.textContent = 'Ставлю…';
-    okxReq('/adprice', {id:id, price:price}).then(function(){ vib(12); toast('Цена ' + price.toFixed(2) + ' поставлена'); loadAds(); })
+    okxReq('/adprice', {id:id, price:price}).then(function(r){
+      vib(12); toast('✅ Цена ' + price.toFixed(2) + ' поставлена');
+      if (AD.draft) delete AD.draft[id];
+      // OKX пересоздаёт объявление с новым id — обновляем на месте, а список перечитываем чуть позже, когда OKX его покажет
+      var mm = AD.mine || {}; ['sell','buy'].forEach(function(sd){ (mm[sd] || []).forEach(function(x){ if (x.id === id){ x.price = price; if (r && r.id){ if (AD.draft && AD.draft[id] !== undefined){ AD.draft[r.id] = AD.draft[id]; delete AD.draft[id]; } x.id = r.id; } } }); });
+      renderAds(); setTimeout(loadAds, 3000);
+    })
       .catch(function(err){ toast('OKX: ' + err.message, 5000); btn.disabled = false; btn.textContent = 'Поставить цену'; });
     return;
   }
@@ -4454,7 +4475,13 @@ else {
 var EXCH = [['okx','OKX'],['bybit','Bybit'],['binance','Binance']];
 function exOn(k){ return k === 'okx' ? okxOn() : false; }   // Bybit/Binance подключим, когда будут ключи
 function exBadge(k){ k = k || 'okx'; var n = (EXCH.filter(function(x){ return x[0] === k; })[0] || [k, k])[1]; return '<span class="exb ' + esc(k) + '"><i></i>' + esc(n) + '</span>'; }
-function kyivDay(ts){ var p = {}; new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Kiev', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date(ts || Date.now())).forEach(function(x){ p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; }
+var KYF = null, KYC = {};
+function kyivDay(ts){
+  ts = ts || Date.now(); var k = Math.floor(ts / 60000); if (KYC[k]) return KYC[k];
+  KYF = KYF || new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Kiev', year:'numeric', month:'2-digit', day:'2-digit'});
+  var p = {}; KYF.formatToParts(new Date(ts)).forEach(function(x){ p[x.type] = x.value; });
+  var v = p.year + '-' + p.month + '-' + p.day; if (Object.keys(KYC).length > 5000) KYC = {}; KYC[k] = v; return v;
+}
 var P2 = {ex:'all', ordF:'open', bal:null, balAt:0, balBusy:false};
 
 /* ---------- балансы бирж ---------- */
@@ -4537,13 +4564,13 @@ function vAdsPage(){
     '<div id="adCash"></div>' +
     '<div class="adb" id="adMine"></div>' +
     '<section class="card"><h2>Стакан<span id="adCnt" class="cnt"></span></h2>' +
-    '<div class="frow" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><div class="fl" style="margin:0;white-space:nowrap">Фильтр, USDT</div><label class="field" style="flex:1"><input id="adQuota" type="text" inputmode="numeric" placeholder="все" value="' + (AD && AD.quota ? AD.quota : '') + '"></label><button class="btn ghost sm" id="adRef" type="button" style="width:auto;padding:0 14px">Обновить</button></div>' +
+    '<div class="frow" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><div class="fl" style="margin:0;white-space:nowrap">Сумма, ₴</div><label class="field" style="flex:1"><input id="adQuota" type="text" inputmode="numeric" placeholder="все" value="' + (AD && AD.uah ? AD.uah : '') + '"></label><button class="btn ghost sm" id="adRef" type="button" style="width:auto;padding:0 14px">Обновить</button></div>' +
     '<div class="adbook" id="adBook"></div></section>' +
     '<p class="note">Сверху лучшие цены для клиента: в продаже — дешевле, в покупке — дороже. ⭐ — реклама OKX, в места не считается.</p>';
 }
 function enterAds(){
-  var q = +(tradeCfg().quota) || 0;
-  AD = AD || {side:'sell', mine:null, book:null, quota:q};
+  AD = AD || {side:'sell', mine:null, book:null, uah:PR.bookUah !== undefined ? PR.bookUah : 4000};
+  var qi = document.getElementById('adQuota'); if (qi && document.activeElement !== qi) qi.value = AD.uah ? String(AD.uah) : '';
   renderAds(); loadAds();
 }
 
@@ -5026,6 +5053,7 @@ renderAds = function(){
     b.innerHTML = '✏️ Изменить всё: количество, лимиты, время'; c.appendChild(b);
   });
 };
+if (/[?&]debug/.test(location.search)) window.__p2p = {S:S, render:render, PROF:PROF, go:function(v){ S.view = v; render(); }};
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self && !window.__PREVIEW__){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });

@@ -3,7 +3,13 @@
 var EXCH = [['okx','OKX'],['bybit','Bybit'],['binance','Binance']];
 function exOn(k){ return k === 'okx' ? okxOn() : false; }   // Bybit/Binance подключим, когда будут ключи
 function exBadge(k){ k = k || 'okx'; var n = (EXCH.filter(function(x){ return x[0] === k; })[0] || [k, k])[1]; return '<span class="exb ' + esc(k) + '"><i></i>' + esc(n) + '</span>'; }
-function kyivDay(ts){ var p = {}; new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Kiev', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date(ts || Date.now())).forEach(function(x){ p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; }
+var KYF = null, KYC = {};
+function kyivDay(ts){
+  ts = ts || Date.now(); var k = Math.floor(ts / 60000); if (KYC[k]) return KYC[k];
+  KYF = KYF || new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Kiev', year:'numeric', month:'2-digit', day:'2-digit'});
+  var p = {}; KYF.formatToParts(new Date(ts)).forEach(function(x){ p[x.type] = x.value; });
+  var v = p.year + '-' + p.month + '-' + p.day; if (Object.keys(KYC).length > 5000) KYC = {}; KYC[k] = v; return v;
+}
 var P2 = {ex:'all', ordF:'open', bal:null, balAt:0, balBusy:false};
 
 /* ---------- балансы бирж ---------- */
@@ -86,13 +92,13 @@ function vAdsPage(){
     '<div id="adCash"></div>' +
     '<div class="adb" id="adMine"></div>' +
     '<section class="card"><h2>Стакан<span id="adCnt" class="cnt"></span></h2>' +
-    '<div class="frow" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><div class="fl" style="margin:0;white-space:nowrap">Фильтр, USDT</div><label class="field" style="flex:1"><input id="adQuota" type="text" inputmode="numeric" placeholder="все" value="' + (AD && AD.quota ? AD.quota : '') + '"></label><button class="btn ghost sm" id="adRef" type="button" style="width:auto;padding:0 14px">Обновить</button></div>' +
+    '<div class="frow" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><div class="fl" style="margin:0;white-space:nowrap">Сумма, ₴</div><label class="field" style="flex:1"><input id="adQuota" type="text" inputmode="numeric" placeholder="все" value="' + (AD && AD.uah ? AD.uah : '') + '"></label><button class="btn ghost sm" id="adRef" type="button" style="width:auto;padding:0 14px">Обновить</button></div>' +
     '<div class="adbook" id="adBook"></div></section>' +
     '<p class="note">Сверху лучшие цены для клиента: в продаже — дешевле, в покупке — дороже. ⭐ — реклама OKX, в места не считается.</p>';
 }
 function enterAds(){
-  var q = +(tradeCfg().quota) || 0;
-  AD = AD || {side:'sell', mine:null, book:null, quota:q};
+  AD = AD || {side:'sell', mine:null, book:null, uah:PR.bookUah !== undefined ? PR.bookUah : 4000};
+  var qi = document.getElementById('adQuota'); if (qi && document.activeElement !== qi) qi.value = AD.uah ? String(AD.uah) : '';
   renderAds(); loadAds();
 }
 
