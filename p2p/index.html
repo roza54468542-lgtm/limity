@@ -4893,6 +4893,7 @@ function renderOx(){
   if (st === 'new'){
     if (buy){
       var paid = i && /^(paid|confirmed)$/.test(String(i.paymentStatus).toLowerCase());
+      if (!paid && i) h += payCards(i);
       h += paid ? '<p class="note" style="margin:0;color:var(--ok)">✅ Отмечено «Я оплатил». Ждём, когда продавец отпустит USDT.</p>' :
         '<div class="row2"><button type="button" class="btn sm" data-oxrc>📎 Квитанция → оплачено</button><button type="button" class="btn sm ghost" data-oxpaid>Я оплатил</button></div>' +
         '<p class="note" style="margin:0">Квитанция: сервер проверит карту и сумму, отправит её в чат, запишет списание с твоей карты и нажмёт «Я оплатил».</p>';
@@ -5114,8 +5115,11 @@ document.addEventListener('click', function(e){
 function giveList(i){
   var need = i.fiat || 0, list = S.cards.filter(function(c){ return !c.off && c.number; }).map(function(c){ var st = stat(c); return {c:c, free:st.limIn ? st.leftIn : null}; });
   list = list.filter(function(x){ return x.free === null || x.free >= need; });
-  list.sort(function(a, b){ return (b.c.id === i.rec ? 1 : 0) - (a.c.id === i.rec ? 1 : 0) || (b.free || 0) - (a.free || 0); });
-  if (i.rec && !list.some(function(x){ return x.c.id === i.rec; })){ var rc = byId(S.cards, i.rec); if (rc) list.unshift({c:rc, free:null}); }
+  list.sort(function(a, b){ return (b.free === null ? 0 : b.free) - (a.free === null ? 0 : a.free); });
+  var rec = list.filter(function(x){ return x.c.id === i.rec; })[0];
+  if (!rec && i.rec){ var rc = byId(S.cards, i.rec); if (rc) rec = {c:rc, free:null}; }
+  list = mixPeople(list.filter(function(x){ return !rec || x.c.id !== rec.c.id; }), rec ? rec.c : null);
+  if (rec) list.unshift(rec);
   return list;
 }
 function giveCards(i){
@@ -5138,6 +5142,45 @@ document.addEventListener('click', function(e){
   if (!t.classList.contains('armed')){ t.classList.add('armed'); t.textContent = '✓'; toast('Нажми ✓ — отправлю ••' + n.slice(-4) + ' в чат'); setTimeout(function(){ t.classList.remove('armed'); t.textContent = '➤'; }, 3500); return; }
   oxSend(txt);
 });
+
+/* перемешать «человек за человеком, банк за банком»: Я → Настя → Папа…, не подряд один банк */
+function mixPeople(list, after){
+  var by = {}, order = [];
+  list.forEach(function(x){ var h = holderOf(x.c); if (!by[h]){ by[h] = []; order.push(h); } by[h].push(x); });
+  if (after){ var ah = holderOf(after); order.sort(function(a, b){ return (a === ah) - (b === ah); }); }
+  var out = [], lastBank = after ? String(after.bank || '') : '', more = true;
+  while (more){
+    more = false;
+    order.forEach(function(h){
+      var q = by[h]; if (!q.length) return; more = true;
+      var k = q.findIndex(function(x){ return String(x.c.bank || '') !== lastBank; }); if (k < 0) k = 0;
+      var x = q.splice(k, 1)[0]; out.push(x); lastBank = String(x.c.bank || '');
+    });
+  }
+  return out;
+}
+/* ---------- покупка: с каких моих карт заплатить (баланс, но не больше остатка лимита отправки) ---------- */
+function payList(amt){
+  var rows = S.cards.filter(function(c){ return !c.off && !isFop(c); }).map(function(c){
+    var st = stat(c), bal = cardBal(c); if (bal === null) return null;
+    var cap = st.lim ? Math.min(bal, st.left) : bal; return {c:c, cap:Math.max(0, Math.floor(cap / 10000) * 10000), bal:bal};
+  }).filter(function(x){ return x && x.cap > 0; });
+  var singles = rows.filter(function(x){ return x.cap >= amt; }).sort(function(a, b){ return a.cap - b.cap; });
+  var parts = null;
+  if (!singles.length){ var left = amt, p = []; rows.slice().sort(function(a, b){ return b.cap - a.cap; }).forEach(function(x){ if (left <= 0) return; var v = Math.min(x.cap, left); p.push({c:x.c, amt:v}); left -= v; }); if (left <= 0) parts = p; }
+  return {singles:mixPeople(singles), parts:parts, total:rows.reduce(function(a, x){ return a + x.cap; }, 0), unknown:S.cards.filter(function(c){ return !c.off && !isFop(c) && cardBal(c) === null; }).length};
+}
+function payCards(i){
+  var r = payList(i.fiat || 0), nm = function(c){ return esc((c.bank || '') + ' · ' + holderOf(c)) + ' <span class="mono">••' + esc(String(c.number || '').replace(/\D/g, '').slice(-4)) + '</span>'; };
+  var h = '<div class="give"><div class="fl" style="margin:0">Заплатить с карты</div>';
+  if (r.singles.length) h += r.singles.slice(0, OX.payAll ? 12 : 3).map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>можно отправить ' + moneyS(x.cap) + ' · баланс ' + moneyS(x.bal) + '</small></span></span></div>'; }).join('') +
+    (r.singles.length > 3 && !OX.payAll ? '<button type="button" class="link" data-payall>Ещё ' + (r.singles.length - 3) + '</button>' : '');
+  else if (r.parts) h += '<p class="note" style="margin:0">Одной картой не хватает — частями:</p>' + r.parts.map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>отправить ' + money(x.amt) + '</small></span></span></div>'; }).join('');
+  else h += '<p class="note" style="margin:0;color:var(--warn)">Не хватает: со всех карт вместе можно отправить ' + moneyS(r.total) + '.</p>';
+  if (r.unknown) h += '<p class="note" style="margin:0">У ' + r.unknown + ' ' + plural(r.unknown, 'карты', 'карт', 'карт') + ' баланс неизвестен — их здесь нет.</p>';
+  return h + '</div>';
+}
+document.addEventListener('click', function(e){ if (e.target.closest('#sOx [data-payall]') && OX){ OX.payAll = true; renderOx(); } });
 
 /* ================= редактор объявления: цена, количество, лимиты, время, условия ================= */
 var AE = null;
