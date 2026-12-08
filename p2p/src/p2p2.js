@@ -340,7 +340,7 @@ function giveCards(i){
   return '<div class="give"><div class="fl" style="margin:0">Дать карту</div>' + show.map(function(x){
     var c = x.c, n = String(c.number).replace(/\s/g, '');
     return '<div class="gv' + (c.id === i.rec ? ' rec' : '') + '"><span class="gv-t"><span><b class="mono">' + esc(/^UA/.test(n) ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</b><small>' + esc((c.bank || '') + (c.holder ? ' · ' + c.holder : '')) + (c.id === i.rec ? ' · советует бот' : '') + (x.free !== null ? ' · можно принять ' + moneyS(x.free) : '') + '</small></span></span>' +
-      '<span class="gv-b"><button type="button" data-gvc="' + esc(c.id) + '" aria-label="Копировать">📋</button><button type="button" data-gvs="' + esc(c.id) + '" aria-label="Отправить в чат">➤</button></span></div>';
+      '<span class="gv-b"><button type="button" data-gvc="' + esc(c.id) + '" aria-label="Копировать">📋 Копировать</button></span></div>';
   }).join('') + (list.length > 3 && !open ? '<button type="button" class="link" data-gvall>Ещё ' + (list.length - 3) + '</button>' : '') + '</div>';
 }
 document.addEventListener('click', function(e){

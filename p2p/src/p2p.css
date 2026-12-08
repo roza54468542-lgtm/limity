@@ -277,3 +277,4 @@
 .gv-b button{width:42px;height:40px;border-radius:var(--r-sm);background:var(--surface);font-size:17px;color:var(--ink)}
 .gv-b button[data-gvs]{background:var(--accent);color:#fff}
 .msg img{min-height:120px;background:rgba(127,127,127,.15)}
+.gv-b button[data-gvc]{width:auto;padding:0 12px;font-size:13.5px;font-weight:600;background:var(--accent);color:#fff}
