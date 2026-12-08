@@ -1328,6 +1328,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
   <div class="fl" style="margin-top:4px">Как будет выглядеть</div>
   <pre class="fpre" id="fPre"></pre>
   <div class="minis"><button class="btn ghost sm" id="fIban" type="button">IBAN</button><button class="btn ghost sm" id="fCode" type="button">ЄДРПОУ</button><button class="btn ghost sm" id="fEdit" type="button">Изменить</button></div>
+  <button class="btn ghost sm" id="fDup" type="button">➕ Такой же ФОП для другого человека</button>
 </section>
 
 <!-- ФОП: редактирование -->
@@ -3493,6 +3494,19 @@ $('#fList').addEventListener('pointerover', function(e){ var b = e.target.closes
 $('#fIban').addEventListener('click', function(){ if (!FO) return; var v = ibanClean(FO.iban); if (!v) return toast('IBAN не указан'); copyText(v).then(function(){ vib(12); toast('IBAN скопирован'); }); });
 $('#fCode').addEventListener('click', function(){ if (!FO) return; var v = digits(FO.code); if (!v) return toast('Код не указан'); copyText(v).then(function(){ vib(12); toast($('#fCode').textContent + ' скопирован'); }); });
 $('#fEdit').addEventListener('click', function(){ if (FO) openFopEd(FO); });
+/* копия ФОП: те же банк и назначения (КВЕДы), а владелец, название, IBAN и ІПН — новые */
+$('#fDup').addEventListener('click', function(){
+  if (!FO) return; var src = FO; closeSheet();
+  setTimeout(function(){
+    openFopEd(null);
+    $('#feTitle').textContent = 'Новый ФОП (копия КВЕДов)';
+    $('#feOwner').value = ''; $('#feBank').value = src.bank || 'Монобанк'; $('#feName').value = 'ФОП ';
+    var ps = (src.purposes || []).filter(function(x){ return x && String(x.text || '').trim(); });
+    if (ps.length) $('#fePurp').innerHTML = ps.map(purpRow).join('');
+    toast('КВЕДы скопированы — впиши владельца, ФИО, IBAN и ІПН', 4500);
+    setTimeout(function(){ $('#feOwner').focus(); }, 350);
+  }, 300);
+});
 
 var FE = null;
 function purpRow(x){
