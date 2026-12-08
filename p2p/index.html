@@ -1042,6 +1042,18 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 #sOx .chatin{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -2px;padding:8px 2px calc(env(safe-area-inset-bottom,0px) + 10px)}
 :root[data-theme="pro"] #sOx .chatin{background:#0F1217}
 
+/* продажа: быстрые карты */
+.give{display:flex;flex-direction:column;gap:6px}
+.gv{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface-2);border-radius:var(--r-md);padding:8px 8px 8px 12px}
+.gv.rec{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
+.gv-t{display:flex;align-items:center;gap:10px;min-width:0}
+.gv-t b{display:block;font-size:15px;letter-spacing:.02em;white-space:nowrap}
+.gv-t small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gv-b{display:flex;gap:6px;flex:none}
+.gv-b button{width:42px;height:40px;border-radius:var(--r-sm);background:var(--surface);font-size:17px;color:var(--ink)}
+.gv-b button[data-gvs]{background:var(--accent);color:#fff}
+.msg img{min-height:120px;background:rgba(127,127,127,.15)}
+
 </style>
 </head>
 <body>
@@ -4825,7 +4837,7 @@ function loadOx(first){
   if (first || !OX.info || Date.now() - (OX.infoAt || 0) > 15000)
     okxReq('/orderinfo?id=' + encodeURIComponent(id)).then(function(j){ if (!OX || OX.id !== id) return; OX.info = j; OX.infoAt = Date.now();
       if (j.side === 'sell' && j.status === 'new' && /^(paid|confirmed)$/.test(String(j.paymentStatus).toLowerCase()) && !OX.payerBusy && (!OX.payer || Date.now() - (OX.payerAt || 0) > 30000)){
-        OX.payerBusy = true; okxReq('/payer?id=' + encodeURIComponent(id)).then(function(p){ if (OX && OX.id === id){ OX.payer = p; OX.payerAt = Date.now(); renderOx(); } }).catch(function(){}).then(function(){ if (OX) OX.payerBusy = false; });
+        OX.payerBusy = true; okxReq('/payer?id=' + encodeURIComponent(id)).then(function(p){ if (OX && OX.id === id){ OX.payer = p; OX.payerAt = Date.now(); renderOx(); } }).catch(function(e){ if (OX && OX.id === id){ OX.payer = {found:true, read:false, why:e.message}; OX.payerAt = Date.now(); renderOx(); } }).then(function(){ if (OX) OX.payerBusy = false; });
       }
       renderOx(); }).catch(function(e){ if (OX && OX.id === id){ OX.infoErr = e.message; renderOx(); } });
 }
@@ -4836,7 +4848,7 @@ function oxLight(i){
   if (!p) return {c:'wait', t:'Читаю квитанцию покупателя…', taps:3};
   if (!p.found) return {c:'red', t:'Квитанции в чате нет — проверь деньги на карте сам', taps:3};
   if (p.pdf) return {c:'yellow', t:'Квитанция в PDF — проверь ФИО сам', taps:3};
-  if (!p.read || !p.name) return {c:'yellow', t:'Не прочитал ФИО на квитанции — проверь сам', taps:3};
+  if (!p.read || !p.name) return {c:'yellow', t:'Не прочитал ФИО на квитанции' + (p.why ? ' (' + esc(p.why) + ')' : '') + ' — проверь сам' + (p.amount ? '<br>Сумма на квитанции: <b>' + money(p.amount) + '</b>' : ''), taps:3};
   var m = nameMatch(p.name, i.cp.realName), amtOk = !p.amount || Math.abs(p.amount - i.fiat) <= 100;
   var line = 'На квитанции: <b>' + esc(p.name) + '</b>' + (p.amount ? ', ' + money(p.amount) : '') + '<br>На бирже: <b>' + esc(i.cp.realName || '—') + '</b>';
   if (m.lvl === 'ok' && amtOk) return {c:'green', t:'ФИО совпало' + (p.amount ? ', сумма тоже' : '') + '<br>' + line, taps:2};
@@ -4863,6 +4875,7 @@ function renderOx(){
         '<div class="row2"><button type="button" class="btn sm" data-oxrc>📎 Квитанция → оплачено</button><button type="button" class="btn sm ghost" data-oxpaid>Я оплатил</button></div>' +
         '<p class="note" style="margin:0">Квитанция: сервер проверит карту и сумму, отправит её в чат, запишет списание с твоей карты и нажмёт «Я оплатил».</p>';
     } else if (i){
+      h += giveCards(i);
       var L = oxLight(i);
       h += '<div class="light ' + L.c + '"><i></i><div>' + L.t + '</div></div>';
       if (L.taps){
@@ -4871,6 +4884,7 @@ function renderOx(){
       }
     } else h += '<p class="note" style="margin:0">Загружаю ордер…</p>';
   }
+  if (OX.relErr && st === 'new') h += '<p class="note" style="color:var(--danger);margin:0">⚠️ ' + esc(OX.relErr) + '</p>';
   if (OX.infoErr) h += '<p class="note" style="color:var(--danger);margin:0">Биржа: ' + esc(OX.infoErr) + '</p>';
   h += '<button type="button" class="btn ghost sm" data-oxold>Карты и квитанции по ордеру</button>';
   $('#oxBody').innerHTML = h;
@@ -4881,14 +4895,21 @@ function renderOx(){
 }
 function renderOxChat(scroll){
   if (!OX) return;
-  var el = $('#oxChat'), atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  var el = $('#oxChat'), atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40, keep = el.scrollTop;
+  var sig = OX.chat ? OX.chat.map(function(m){ return (m.ts || 0) + (m.me ? 'm' : 't') + (m.url || '') + (m.text || '').length + (m.pending ? 'p' : ''); }).join('|') : (OX.chatErr || 'load');
+  if (sig === OX.chatSig && !scroll) return;
+  OX.chatSig = sig;
   if (!OX.chat) el.innerHTML = '<div class="empty" style="padding:10px">' + (OX.chatErr ? 'Чат не загрузился: ' + esc(OX.chatErr) : 'Загружаю чат…') + '</div>';
   else if (!OX.chat.length) el.innerHTML = '<div class="empty" style="padding:10px">Сообщений пока нет.</div>';
   else el.innerHTML = OX.chat.map(function(m){
     var t = m.ts ? new Date(m.ts).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : '';
-    return '<div class="msg ' + (m.me ? 'me' : 'them') + '">' + (m.url ? '<a href="' + esc(okxFileUrl(m.url)) + '" target="_blank" rel="noopener"><img src="' + esc(okxFileUrl(m.url)) + '" alt="картинка" loading="lazy"></a>' : '') + (m.text ? '<span>' + esc(m.text) + '</span>' : '') + '<small>' + t + '</small></div>';
+    return '<div class="msg ' + (m.me ? 'me' : 'them') + '">' + (m.url ? '<a href="' + esc(okxFileUrl(m.url)) + '" target="_blank" rel="noopener"><img src="' + esc(okxFileUrl(m.url)) + '" alt="картинка"></a>' : '') + (m.text ? '<span>' + esc(m.text) + '</span>' : '') + '<small>' + t + '</small></div>';
   }).join('');
-  if (scroll || atBottom) el.scrollTop = el.scrollHeight;
+  var stick = scroll || atBottom || OX.firstChat !== false;
+  OX.firstChat = false;
+  if (stick) el.scrollTop = el.scrollHeight; else el.scrollTop = keep;
+  // картинки догружаются и меняют высоту — держим низ, если были внизу
+  el.querySelectorAll('img').forEach(function(im){ if (!im.complete) im.addEventListener('load', function(){ if (stick) el.scrollTop = el.scrollHeight; }, {once:true}); });
 }
 function oxSend(text){
   text = String(text || '').trim(); if (!text || !OX || OX.sending) return;
@@ -4939,7 +4960,7 @@ document.addEventListener('click', function(e){
     if (OX.rel < L.taps) return renderOx();
     t.disabled = true; t.textContent = 'Отпускаю…';
     okxReq('/release', {id:OX.id, confirm:true, fiat:OX.info.fiat}).then(function(){ vib([30, 60, 30]); toast('✅ USDT отпущены'); OX.rel = 0; loadOx(true); })
-      .catch(function(err){ toast('OKX: ' + err.message, 6000); OX.rel = 0; renderOx(); });
+      .catch(function(err){ toast(err.message, 6000); OX.rel = 0; OX.relErr = err.message; renderOx(); });
   }
 });
 
@@ -5065,6 +5086,35 @@ document.addEventListener('click', function(e){
     al.push({id:id, name:nm || 'Помощник'});
   } else if (t.hasAttribute('data-p2alrm')){ if (!arm(t, 'Нажми ещё раз — убрать')) return; al.splice(+t.getAttribute('data-p2alrm'), 1); }
   S.set = Object.assign({}, S.set, {tgAllow:al}); store.setSettings({tgAllow:al}).catch(dbErr); toast('Сохранено'); render();
+});
+
+/* ---------- продажа: какую карту дать — копировать или отправить в чат одним нажатием ---------- */
+function giveList(i){
+  var need = i.fiat || 0, list = S.cards.filter(function(c){ return !c.off && c.number; }).map(function(c){ var st = stat(c); return {c:c, free:st.limIn ? st.leftIn : null}; });
+  list = list.filter(function(x){ return x.free === null || x.free >= need; });
+  list.sort(function(a, b){ return (b.c.id === i.rec ? 1 : 0) - (a.c.id === i.rec ? 1 : 0) || (b.free || 0) - (a.free || 0); });
+  if (i.rec && !list.some(function(x){ return x.c.id === i.rec; })){ var rc = byId(S.cards, i.rec); if (rc) list.unshift({c:rc, free:null}); }
+  return list;
+}
+function giveCards(i){
+  var list = giveList(i); if (!list.length) return '';
+  var open = OX.giveAll, show = open ? list.slice(0, 12) : list.slice(0, 3);
+  return '<div class="give"><div class="fl" style="margin:0">Дать карту</div>' + show.map(function(x){
+    var c = x.c, n = String(c.number).replace(/\s/g, '');
+    return '<div class="gv' + (c.id === i.rec ? ' rec' : '') + '"><span class="gv-t"><span><b class="mono">' + esc(/^UA/.test(n) ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</b><small>' + esc((c.bank || '') + (c.holder ? ' · ' + c.holder : '')) + (c.id === i.rec ? ' · советует бот' : '') + (x.free !== null ? ' · можно принять ' + moneyS(x.free) : '') + '</small></span></span>' +
+      '<span class="gv-b"><button type="button" data-gvc="' + esc(c.id) + '" aria-label="Копировать">📋</button><button type="button" data-gvs="' + esc(c.id) + '" aria-label="Отправить в чат">➤</button></span></div>';
+  }).join('') + (list.length > 3 && !open ? '<button type="button" class="link" data-gvall>Ещё ' + (list.length - 3) + '</button>' : '') + '</div>';
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest('#sOx [data-gvc],#sOx [data-gvs],#sOx [data-gvall]'); if (!t || !OX) return;
+  if (t.hasAttribute('data-gvall')){ OX.giveAll = true; return renderOx(); }
+  var c = byId(S.cards, t.getAttribute('data-gvc') || t.getAttribute('data-gvs')); if (!c) return;
+  var n = String(c.number).replace(/\s/g, '');
+  if (t.hasAttribute('data-gvc')) return copyText(n).then(function(){ vib(12); toast('Скопировано: ••' + n.slice(-4)); });
+  var tpl = P2SET().sellTpl || '{card}';
+  var txt = tpl.replace(/\{card\}/g, /^UA/.test(n) ? n : n.replace(/(\d{4})(?=\d)/g, '$1 ')).replace(/\{bank\}/g, c.bank || '').replace(/\{name\}/g, c.holderFull || c.holder || '').replace(/\{amount\}/g, OX.info ? money(OX.info.fiat) : '');
+  if (!t.classList.contains('armed')){ t.classList.add('armed'); t.textContent = '✓'; toast('Нажми ✓ — отправлю ••' + n.slice(-4) + ' в чат'); setTimeout(function(){ t.classList.remove('armed'); t.textContent = '➤'; }, 3500); return; }
+  oxSend(txt);
 });
 
 /* ================= редактор объявления: цена, количество, лимиты, время, условия ================= */

@@ -265,3 +265,15 @@
 #sOx .chatbox{max-height:34vh}
 #sOx .chatin{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -2px;padding:8px 2px calc(env(safe-area-inset-bottom,0px) + 10px)}
 :root[data-theme="pro"] #sOx .chatin{background:#0F1217}
+
+/* продажа: быстрые карты */
+.give{display:flex;flex-direction:column;gap:6px}
+.gv{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface-2);border-radius:var(--r-md);padding:8px 8px 8px 12px}
+.gv.rec{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
+.gv-t{display:flex;align-items:center;gap:10px;min-width:0}
+.gv-t b{display:block;font-size:15px;letter-spacing:.02em;white-space:nowrap}
+.gv-t small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gv-b{display:flex;gap:6px;flex:none}
+.gv-b button{width:42px;height:40px;border-radius:var(--r-sm);background:var(--surface);font-size:17px;color:var(--ink)}
+.gv-b button[data-gvs]{background:var(--accent);color:#fff}
+.msg img{min-height:120px;background:rgba(127,127,127,.15)}
