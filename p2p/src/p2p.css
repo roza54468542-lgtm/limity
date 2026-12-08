@@ -259,3 +259,9 @@
 .gls .wv{fill:color-mix(in srgb,var(--accent) 90%,#fff 10%)}
 .gls.done .lq,.gls.done .wv{fill:color-mix(in srgb,var(--ok) 75%,transparent)}
 .gls.done .gl{stroke:var(--ok)}
+
+/* низ экрана: контент прокручивается выше кнопки «+», строка ввода чата всегда видна */
+.p2p .app{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+#sOx .chatbox{max-height:34vh}
+#sOx .chatin{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -2px;padding:8px 2px calc(env(safe-area-inset-bottom,0px) + 10px)}
+:root[data-theme="pro"] #sOx .chatin{background:#0F1217}
