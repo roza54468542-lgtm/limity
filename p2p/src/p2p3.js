@@ -94,3 +94,43 @@ renderAds = function(){
   });
 };
 if (/[?&]debug/.test(location.search)) window.__p2p = {S:S, render:render, PROF:PROF, go:function(v){ S.view = v; render(); }};
+
+/* ================= покупка: зазор от продажи и подстройка второго объявления ================= */
+var MAIN_RX = /mono|моно|пумб|pumb/i;
+function mainOf(list){ list = list || []; return list.filter(function(a){ return MAIN_RX.test(a.methods || ''); })[0] || list[0] || null; }
+function buyTools(a){
+  var m = AD.mine || {}, buys = m.buy || [], sells = m.sell || [], first = mainOf(buys), sell = mainOf(sells);
+  var gaps = [0.5, 0.6, 0.65, 0.7, 0.8], defG = PR.buyGap || 0.65;
+  var h = '<div class="bt">';
+  if (sell) h += '<div class="bt-r"><span class="bt-l">Зазор от продажи <b>' + sell.price.toFixed(2) + '</b></span><div class="bt-c">' +
+    gaps.map(function(g){ return '<button type="button" data-btgap="' + g + '"' + (g === defG ? ' class="def"' : '') + '>' + g.toFixed(2).replace(/^0/, '') + '</button>'; }).join('') + '</div></div>';
+  else h += '<div class="bt-r"><span class="bt-l">Зазор: нет объявления на продажу — не от чего считать</span></div>';
+  if (first && first.id !== a.id){
+    var defK = PR.buyOff !== undefined ? PR.buyOff : -0.03;
+    h += '<div class="bt-r"><span class="bt-l">К первому <b>' + first.price.toFixed(2) + '</b> (' + esc(String(first.methods || '').split(/[,·]/)[0]) + ')</span><div class="bt-c">' +
+      [-0.04, -0.03, -0.02, 0.02, 0.03, 0.04].map(function(k){ return '<button type="button" data-btoff="' + k + '"' + (k === defK ? ' class="def"' : '') + '>' + (k > 0 ? '+' : '−') + Math.round(Math.abs(k) * 100) + '</button>'; }).join('') + '</div></div>';
+  }
+  return h + '</div>';
+}
+var _renderAds3 = renderAds;
+renderAds = function(){
+  _renderAds3();
+  if (!AD || AD.side !== 'buy') return;
+  var buys = (AD.mine || {}).buy || [];
+  document.querySelectorAll('#adMine .adc[data-adid]').forEach(function(c){
+    if (c.querySelector('.bt')) return;
+    var a = buys.filter(function(x){ return x.id === c.getAttribute('data-adid'); })[0]; if (!a) return;
+    var pr = c.querySelector('.pr'); if (pr) pr.insertAdjacentHTML('afterend', buyTools(a));
+  });
+};
+document.addEventListener('click', function(e){
+  var t = e.target.closest('#adMine [data-btgap],#adMine [data-btoff]'); if (!t || !AD) return;
+  var card = t.closest('[data-adid]'), id = card && card.getAttribute('data-adid'), inp = card && card.querySelector('[data-adp]'); if (!inp) return;
+  var m = AD.mine || {}, v;
+  if (t.hasAttribute('data-btgap')){ var g = +t.getAttribute('data-btgap'), sell = mainOf(m.sell); if (!sell) return; v = sell.price - g; PR.buyGap = g; }
+  else { var k = +t.getAttribute('data-btoff'), first = mainOf(m.buy); if (!first) return; v = first.price + k; PR.buyOff = k; }
+  savePrefs();
+  v = (Math.round(v * 100) / 100).toFixed(2);
+  AD.draft = AD.draft || {}; AD.draft[id] = v; renderAds(); vib(10);
+  toast('Цена ' + v + ' — нажми «Поставить цену»', 3000);
+});

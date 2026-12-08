@@ -1054,6 +1054,13 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .gv-b button[data-gvs]{background:var(--accent);color:#fff}
 .msg img{min-height:120px;background:rgba(127,127,127,.15)}
 .gv-b button[data-gvc]{width:auto;padding:0 12px;font-size:13.5px;font-weight:600;background:var(--accent);color:#fff}
+/* зазор и подстройка в объявлениях на покупку */
+.bt{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+.bt-r{display:flex;flex-direction:column;gap:6px}
+.bt-l{font-size:12.5px;color:var(--muted)}.bt-l b{color:var(--ink);font-variant-numeric:tabular-nums}
+.bt-c{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.bt-c button{height:36px;border-radius:var(--r-sm);background:var(--surface-2);font-weight:600;font-size:13.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.bt-c button.def{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 70%,transparent);color:var(--accent)}
 
 </style>
 </head>
@@ -3588,7 +3595,7 @@ function adHidden(a){ return a.hidden === true || /hid|off|close/.test(String(a.
 function renderAds(){
   if (!AD) return;
   setSeg($('#adSide'), AD.side === 'buy' ? 1 : 0); pressSet($('#adSide'), 'data-ads', AD.side);
-  var m = AD.mine || {}, mine = (m[AD.side] || []).slice().sort(function(a, b){ return String(a.methods || '').localeCompare(String(b.methods || '')) || (a.min || 0) - (b.min || 0); });
+  var m = AD.mine || {}, mine = (m[AD.side] || []).slice().sort(function(a, b){ var ma = /mono|моно|пумб|pumb/i.test(a.methods || '') ? 0 : 1, mb = /mono|моно|пумб|pumb/i.test(b.methods || '') ? 0 : 1; return ma - mb || String(a.methods || '').localeCompare(String(b.methods || '')) || (a.min || 0) - (b.min || 0); });
   AD.draft = AD.draft || {};
   $('#adWarn').hidden = !m.autoOn;
   var bookAds = (AD.book && AD.book.ads) || [], promo = adPromo(bookAds, AD.side);
@@ -5227,6 +5234,46 @@ renderAds = function(){
   });
 };
 if (/[?&]debug/.test(location.search)) window.__p2p = {S:S, render:render, PROF:PROF, go:function(v){ S.view = v; render(); }};
+
+/* ================= покупка: зазор от продажи и подстройка второго объявления ================= */
+var MAIN_RX = /mono|моно|пумб|pumb/i;
+function mainOf(list){ list = list || []; return list.filter(function(a){ return MAIN_RX.test(a.methods || ''); })[0] || list[0] || null; }
+function buyTools(a){
+  var m = AD.mine || {}, buys = m.buy || [], sells = m.sell || [], first = mainOf(buys), sell = mainOf(sells);
+  var gaps = [0.5, 0.6, 0.65, 0.7, 0.8], defG = PR.buyGap || 0.65;
+  var h = '<div class="bt">';
+  if (sell) h += '<div class="bt-r"><span class="bt-l">Зазор от продажи <b>' + sell.price.toFixed(2) + '</b></span><div class="bt-c">' +
+    gaps.map(function(g){ return '<button type="button" data-btgap="' + g + '"' + (g === defG ? ' class="def"' : '') + '>' + g.toFixed(2).replace(/^0/, '') + '</button>'; }).join('') + '</div></div>';
+  else h += '<div class="bt-r"><span class="bt-l">Зазор: нет объявления на продажу — не от чего считать</span></div>';
+  if (first && first.id !== a.id){
+    var defK = PR.buyOff !== undefined ? PR.buyOff : -0.03;
+    h += '<div class="bt-r"><span class="bt-l">К первому <b>' + first.price.toFixed(2) + '</b> (' + esc(String(first.methods || '').split(/[,·]/)[0]) + ')</span><div class="bt-c">' +
+      [-0.04, -0.03, -0.02, 0.02, 0.03, 0.04].map(function(k){ return '<button type="button" data-btoff="' + k + '"' + (k === defK ? ' class="def"' : '') + '>' + (k > 0 ? '+' : '−') + Math.round(Math.abs(k) * 100) + '</button>'; }).join('') + '</div></div>';
+  }
+  return h + '</div>';
+}
+var _renderAds3 = renderAds;
+renderAds = function(){
+  _renderAds3();
+  if (!AD || AD.side !== 'buy') return;
+  var buys = (AD.mine || {}).buy || [];
+  document.querySelectorAll('#adMine .adc[data-adid]').forEach(function(c){
+    if (c.querySelector('.bt')) return;
+    var a = buys.filter(function(x){ return x.id === c.getAttribute('data-adid'); })[0]; if (!a) return;
+    var pr = c.querySelector('.pr'); if (pr) pr.insertAdjacentHTML('afterend', buyTools(a));
+  });
+};
+document.addEventListener('click', function(e){
+  var t = e.target.closest('#adMine [data-btgap],#adMine [data-btoff]'); if (!t || !AD) return;
+  var card = t.closest('[data-adid]'), id = card && card.getAttribute('data-adid'), inp = card && card.querySelector('[data-adp]'); if (!inp) return;
+  var m = AD.mine || {}, v;
+  if (t.hasAttribute('data-btgap')){ var g = +t.getAttribute('data-btgap'), sell = mainOf(m.sell); if (!sell) return; v = sell.price - g; PR.buyGap = g; }
+  else { var k = +t.getAttribute('data-btoff'), first = mainOf(m.buy); if (!first) return; v = first.price + k; PR.buyOff = k; }
+  savePrefs();
+  v = (Math.round(v * 100) / 100).toFixed(2);
+  AD.draft = AD.draft || {}; AD.draft[id] = v; renderAds(); vib(10);
+  toast('Цена ' + v + ' — нажми «Поставить цену»', 3000);
+});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self && !window.__PREVIEW__){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });

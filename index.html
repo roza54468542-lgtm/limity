@@ -3270,7 +3270,7 @@ function adHidden(a){ return a.hidden === true || /hid|off|close/.test(String(a.
 function renderAds(){
   if (!AD) return;
   setSeg($('#adSide'), AD.side === 'buy' ? 1 : 0); pressSet($('#adSide'), 'data-ads', AD.side);
-  var m = AD.mine || {}, mine = (m[AD.side] || []).slice().sort(function(a, b){ return String(a.methods || '').localeCompare(String(b.methods || '')) || (a.min || 0) - (b.min || 0); });
+  var m = AD.mine || {}, mine = (m[AD.side] || []).slice().sort(function(a, b){ var ma = /mono|моно|пумб|pumb/i.test(a.methods || '') ? 0 : 1, mb = /mono|моно|пумб|pumb/i.test(b.methods || '') ? 0 : 1; return ma - mb || String(a.methods || '').localeCompare(String(b.methods || '')) || (a.min || 0) - (b.min || 0); });
   AD.draft = AD.draft || {};
   $('#adWarn').hidden = !m.autoOn;
   var bookAds = (AD.book && AD.book.ads) || [], promo = adPromo(bookAds, AD.side);
