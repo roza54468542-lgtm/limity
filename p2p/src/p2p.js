@@ -29,7 +29,15 @@ function vSummary(){
   var prof = g ? g.profit || 0 : 0;
   var today = S.orders.filter(function(o){ return o.created && kyivDay(o.created) === td && o.status === 'completed'; });
   var turn = 0; today.forEach(function(o){ turn += o.fiat || 0; });
-  var h = '<section class="sum-hero"><div><div class="l">Профит сегодня</div><div class="v">' + (prof < 0 ? '−' : '') + money(Math.abs(prof), true) + '</div></div>' +
+  // продажа сегодня есть, а покупок в её коло ещё нет (сегодняшние покупки докупили старое коло) — покажем, сколько ожидается по зазору
+  var est = '';
+  if (g && g.sQ > 0 && g.noCost){
+    var ref = g.avgBuyDay || (C.rest && C.rest.avg) || null;
+    if (ref){ var ev = g.sU - g.sQ * ref - (g.fee || 0), spr = g.avgSell - ref;
+      est = '<div class="est">⏳ Продажа ' + money(g.sU, true) + ' ждёт закупа · ожидается ≈ ' + (ev < 0 ? '−' : '+') + money(Math.abs(ev), true) + ' (зазор ' + money(spr) + ')</div>'; }
+    else est = '<div class="est">⏳ Продажа ' + money(g.sU, true) + ' ждёт закупа — профит появится, когда докупишь</div>';
+  }
+  var h = '<section class="sum-hero"><div><div class="l">Профит сегодня</div><div class="v">' + (prof < 0 ? '−' : '') + money(Math.abs(prof), true) + '</div>' + est + '</div>' +
     '<div class="row"><div><small>За месяц</small><b>' + money(mp, true) + '</b></div><div><small>Сделок сегодня</small><b>' + today.length + '</b></div><div><small>Оборот</small><b>' + moneyS(turn) + '</b></div></div></section>';
 
   // онлайн: все биржи + по каждой

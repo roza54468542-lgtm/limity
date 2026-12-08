@@ -239,3 +239,6 @@
 :root[data-theme="pro"] .adc .pr input{background:var(--bg);border:1px solid var(--line);color:var(--ink);font-family:var(--f-body);font-weight:600}
 :root[data-theme="pro"] .adc .row2 button.go{background:var(--accent);color:#fff}
 :root[data-theme="pro"] .ae-open{border-color:var(--line);font-weight:600}
+
+.sum-hero .est{font-size:13px;line-height:1.35;margin-top:6px;opacity:.85}
+:root[data-theme="pro"] .sum-hero .est{color:var(--warn);opacity:1}
