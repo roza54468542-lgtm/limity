@@ -71,6 +71,7 @@ function openOx(o){
 }
 function loadOx(first){
   var id = OX.id;
+  if (first) okxReq('/payrc?id=' + encodeURIComponent(id)).then(function(j){ if (OX && OX.id === id){ OX.payRc = j.list || []; renderOx(); } }).catch(function(){});
   okxReq('/chat?id=' + encodeURIComponent(id)).then(function(j){ if (OX && OX.id === id){ var was = OX.chat ? OX.chat.length : -1; OX.chat = j.msgs || []; renderOxChat(was !== OX.chat.length); } }).catch(function(e){ if (OX && OX.id === id && first){ OX.chatErr = e.message; renderOxChat(true); } });
   if (first || !OX.info || Date.now() - (OX.infoAt || 0) > 15000)
     okxReq('/orderinfo?id=' + encodeURIComponent(id)).then(function(j){ if (!OX || OX.id !== id) return; OX.info = j; OX.infoAt = Date.now();
@@ -125,6 +126,7 @@ function renderOx(){
   }
   if (OX.relErr && st === 'new') h += '<p class="note" style="color:var(--danger);margin:0">⚠️ ' + esc(OX.relErr) + '</p>';
   if (OX.infoErr) h += '<p class="note" style="color:var(--danger);margin:0">Биржа: ' + esc(OX.infoErr) + '</p>';
+  if (OX.payRc && OX.payRc.length) h += '<div class="give"><div class="fl" style="margin:0">Квитанции оплаты</div>' + OX.payRc.map(function(x, k){ var c = byId(S.cards, x.card); return '<div class="gv"><span class="gv-t"><span><b>' + (x.pdf ? '📄 PDF' : '🖼 Скрин') + ' · ' + money(x.amt || 0) + '</b><small>' + esc((x.who ? 'от ' + x.who : '') + (c ? ' · ' + (c.bank || '') + ' ••' + String(c.number || '').replace(/\D/g, '').slice(-4) : '')) + '</small></span></span><span class="gv-b"><button type="button" data-prc="' + k + '">Открыть</button></span></div>'; }).join('') + '</div>';
   h += '<button type="button" class="btn ghost sm" data-oxold>Карты и квитанции по ордеру</button>';
   $('#oxBody').innerHTML = h;
   var ph = P2SET().phrases || [];
@@ -142,7 +144,7 @@ function renderOxChat(scroll){
   else if (!OX.chat.length) el.innerHTML = '<div class="empty" style="padding:10px">Сообщений пока нет.</div>';
   else el.innerHTML = OX.chat.map(function(m){
     var t = m.ts ? new Date(m.ts).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : '';
-    return '<div class="msg ' + (m.me ? 'me' : 'them') + '">' + (m.url ? '<a href="' + esc(okxFileUrl(m.url)) + '" target="_blank" rel="noopener"><img src="' + esc(okxFileUrl(m.url)) + '" alt="картинка"></a>' : '') + (m.text ? '<span>' + esc(m.text) + '</span>' : '') + '<small>' + t + '</small></div>';
+    return '<div class="msg ' + (m.me ? 'me' : 'them') + '">' + (m.url ? '<a href="' + esc(okxFileUrl(m.url)) + '" target="_blank" rel="noopener"><img src="' + esc(okxFileUrl(m.url)) + '" alt="картинка"></a>' : '') + (m.text ? '<span>' + esc(m.text) + '</span>' + (!m.me ? chatCards(m.text) : '') : '') + '<small>' + t + '</small></div>';
   }).join('');
   var stick = scroll || atBottom || OX.firstChat !== false;
   OX.firstChat = false;
@@ -409,4 +411,26 @@ document.addEventListener('click', function(e){
   okxReq('/paytopic', {orderId:OX.id, cardId:c.id, amount:+t.getAttribute('data-amt'), card:cp.card || OX.o.counterCard || '', name:cp.realName || '', bank:cp.bank || ''})
     .then(function(r){ vib(15); toast('📤 Отправил в тему «' + r.topic + '»', 3500); t.textContent = '✓ Отправлено'; })
     .catch(function(err){ toast(err.message, 6000); t.disabled = false; t.textContent = '📤 В тему'; });
+});
+
+/* номер карты / IBAN, который клиент прислал в чат: банк и копирование */
+var BINS = {}, MFO = {'305299':'ПриватБанк','322001':'Монобанк','334851':'ПУМБ','300465':'Ощадбанк','380805':'Райффайзен','351005':'УкрСиббанк','300528':'ОТП Банк','300346':'Sense Bank','307770':'А-Банк','320478':'Укргазбанк'};
+function chatCards(t){
+  var out = [], seen = {};
+  (String(t).match(/UA\s?\d(?:\s?\d){26}|\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/gi) || []).forEach(function(raw){
+    var n = raw.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (seen[n]) return; seen[n] = 1;
+    var iban = /^UA/.test(n), bank = iban ? (MFO[n.slice(4, 10)] || '') : (BINS[n.slice(0, 6)] || '');
+    if (!iban && BINS[n.slice(0, 6)] === undefined){ BINS[n.slice(0, 6)] = ''; okxReq('/bin?n=' + n.slice(0, 6)).then(function(j){ BINS[n.slice(0, 6)] = j.bank ? bankFromBin(j.bank) : '—'; if (OX){ OX.chatSig = ''; renderOxChat(false); } }).catch(function(){ BINS[n.slice(0, 6)] = '—'; }); }
+    var mine = S.cards.filter(function(c){ return String(c.number || '').replace(/\s/g, '').toUpperCase() === n; })[0];
+    out.push('<button type="button" class="ccard" data-ccopy="' + esc(n) + '"><b>' + (bank && bank !== '—' ? esc(bank) : iban ? 'IBAN' : '…') + '</b> ' + esc(iban ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + (mine ? ' · моя карта' : '') + ' <i>📋</i></button>');
+  });
+  return out.join('');
+}
+document.addEventListener('click', function(e){
+  var c = e.target.closest('#sOx [data-ccopy]'); if (c){ copyText(c.getAttribute('data-ccopy')).then(function(){ vib(12); toast('Скопировано'); }); return; }
+  var p = e.target.closest('#sOx [data-prc]'); if (!p || !OX || !OX.payRc) return;
+  var x = OX.payRc[+p.getAttribute('data-prc')]; if (!x) return;
+  var t = S.set || {}; p.textContent = '…';
+  fetch(String(t.okxUrl).replace(/\/+$/, '') + '/tgfile?id=' + encodeURIComponent(x.fileId), {headers:{'x-app-key':t.okxKey}}).then(function(r){ if (!r.ok) throw new Error('не скачался'); return r.blob(); })
+    .then(function(b){ p.textContent = 'Открыть'; window.open(URL.createObjectURL(b), '_blank'); }).catch(function(err){ p.textContent = 'Открыть'; toast('Файл: ' + err.message); });
 });
