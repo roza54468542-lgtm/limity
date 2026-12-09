@@ -290,3 +290,23 @@
 .ccard b{font-weight:700}.ccard i{font-style:normal}
 .gv-b button[data-prc]{width:auto;padding:0 12px;font-size:13px;font-weight:600}
 .ccard{white-space:nowrap;max-width:100%}
+
+/* ================= ноутбук: шире 1100px — колонки, а не растянутая лента ================= */
+.hm-top,.hm-bot,.hm-col,.ads2,.ads-l,.ads-r{display:flex;flex-direction:column;gap:var(--gap,12px);min-width:0}
+@media (min-width:1100px){
+  .hm-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:stretch}
+  .hm-top>.card{margin:0}
+  .hm-top .sum-hero{height:100%}
+  .p2p .sum-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hm-bot{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+  .ads2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .ads-r{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:thin}
+  .adc .pr input{max-width:none}
+  /* ордер и прочие окна — справа, как панель, а не снизу во весь экран */
+  .p2p .sheet{left:auto!important;right:0!important;top:0!important;bottom:0!important;width:min(560px,46vw)!important;max-width:none!important;max-height:none!important;height:100vh;border-radius:16px 0 0 16px!important;transform:translateX(105%);margin:0!important}
+  .p2p .sheet.on{transform:none}
+  .p2p .sheet .grab{display:none}
+  #sOx .chatbox{max-height:none;min-height:260px;flex:1}
+  .p2p .ordl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+}
+@media (min-width:1500px){ .p2p .ordl{grid-template-columns:repeat(3,minmax(0,1fr))} }

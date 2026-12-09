@@ -30,7 +30,7 @@ function vSummary(){
   var today = S.orders.filter(function(o){ return o.created && kyivDay(o.created) === td && o.status === 'completed'; });
   var turn = 0; today.forEach(function(o){ turn += o.fiat || 0; });
   var est = '';
-  var h = '<section class="sum-hero"><div><div class="l">Профит сегодня</div><div class="v">' + (prof < 0 ? '−' : '') + money(Math.abs(prof), true) + '</div>' + est + '</div>' +
+  var h = '<div class="hm-top"><section class="sum-hero"><div><div class="l">Профит сегодня</div><div class="v">' + (prof < 0 ? '−' : '') + money(Math.abs(prof), true) + '</div>' + est + '</div>' +
     '<div class="row"><div><small>За месяц</small><b>' + money(mp, true) + '</b></div><div><small>Сделок сегодня</small><b>' + today.length + '</b></div><div><small>Оборот</small><b>' + moneyS(turn) + '</b></div></div></section>';
 
 
@@ -46,7 +46,7 @@ function vSummary(){
   var B = P2.bal || {}, ok = B.okx, cardsBal = 0, hasBal = false, freeOut = 0, freeIn = 0;
   S.cards.forEach(function(c){ if (c.off) return; var b = cardBal(c); if (b !== null){ cardsBal += b; hasBal = true; } var s = stat(c); if (s.lim) freeOut += s.left; if (s.limIn) freeIn += s.leftIn; });
   var usdtAll = ok ? ok.avail : 0;
-  h += '<div class="sum-grid">' +
+  h += '</div><div class="sum-grid">' +
     '<div class="sum-tile' + (ok ? '' : ' off') + '"><small>' + exBadge('okx') + ' USDT</small><b>' + (ok ? sp(NF.format(ok.avail)) : (B.okxErr ? 'ошибка' : okxOn() ? '…' : 'не подключена')) + '</b><span>' + (ok && ok.frozen ? 'в ордерах ' + sp(NF.format(ok.frozen)) : B.okxErr ? esc(B.okxErr).slice(0, 40) : 'свободно на P2P') + '</span></div>' +
     '<div class="sum-tile off"><small>' + exBadge('bybit') + ' USDT</small><b>не подключена</b><span>добавим, когда будет ключ</span></div>' +
     '<div class="sum-tile"><small>💳 На картах</small><b>' + (hasBal ? money(cardsBal, true) : '—') + '</b><span>' + (hasBal ? 'по последнему подсчёту' : 'сделай подсчёт') + '</span></div>' +
@@ -56,12 +56,14 @@ function vSummary(){
 
   // открытые ордера
   var open = S.orders.filter(function(o){ return o.status === 'new'; }).sort(function(a, b){ return (b.created || 0) - (a.created || 0); });
+  h += '<div class="hm-bot"><div class="hm-col">';
   h += '<section class="card"><h2>Открытые ордера<button class="link" data-p2go="orders">Все</button></h2>' +
     (open.length ? '<div class="ordl">' + open.slice(0, 5).map(ordRow).join('') + '</div>' : '<div class="empty" style="padding:8px">Открытых ордеров нет.</div>') + '</section>';
 
+  h += '</div><div class="hm-col">';
   if (okxOn()) h += autoBtnHtml();
   h += sellRecHtml();
-  return h;
+  return h + '</div></div>';
 }
 
 /* ---------- Ордера ---------- */
@@ -91,12 +93,12 @@ function vAdsPage(){
   return '<div class="chips-ex">' + EXCH.map(function(x){ var on = exOn(x[0]); return '<button type="button" aria-pressed="' + (x[0] === 'okx') + '"' + (on ? '' : ' disabled') + '>' + exBadge(x[0]) + (on ? '' : ' скоро') + '</button>'; }).join('') + '</div>' +
     '<div class="seg" id="adSide" style="--n:2"><span class="ind"></span><button type="button" data-ads="sell">Продажа USDT</button><button type="button" data-ads="buy">Покупка USDT</button></div>' +
     '<p class="note" id="adWarn" style="margin:0;color:var(--warn)" hidden>Включена автоторговля: в смену она сама двигает цену и перезапишет твою. Чтобы вести цену руками, выключи её в «Автоторговле».</p>' +
-    '<div id="adCash"></div>' +
-    '<div class="adb" id="adMine"></div>' +
+    '<div class="ads2"><div class="ads-l"><div id="adCash"></div>' +
+    '<div class="adb" id="adMine"></div></div><div class="ads-r">' +
     '<section class="card"><h2>Стакан<span id="adCnt" class="cnt"></span></h2>' +
     '<div class="frow" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><div class="fl" style="margin:0;white-space:nowrap">Сумма, ₴</div><label class="field" style="flex:1"><input id="adQuota" type="text" inputmode="numeric" placeholder="все" value="' + (AD && AD.uah ? AD.uah : '') + '"></label><button class="btn ghost sm" id="adRef" type="button" style="width:auto;padding:0 14px">Обновить</button></div>' +
     '<div class="adbook" id="adBook"></div></section>' +
-    '<p class="note">Сверху лучшие цены для клиента: в продаже — дешевле, в покупке — дороже. ⭐ — реклама OKX, в места не считается.</p>';
+    '<p class="note">Сверху лучшие цены для клиента: в продаже — дешевле, в покупке — дороже. ⭐ — реклама OKX, в места не считается.</p></div></div>';
 }
 function enterAds(){
   AD = AD || {side:'sell', mine:null, book:null, uah:PR.bookUah !== undefined ? PR.bookUah : 4000};

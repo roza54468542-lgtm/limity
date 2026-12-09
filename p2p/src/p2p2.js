@@ -75,7 +75,7 @@ function loadOx(first){
   if (first) okxReq('/payrc?id=' + encodeURIComponent(id)).then(function(j){ if (OX && OX.id === id){ OX.payRc = j.list || []; renderOx(); } }).catch(function(){});
   okxReq('/chat?id=' + encodeURIComponent(id)).then(function(j){ if (OX && OX.id === id){ var was = OX.chat ? OX.chat.length : -1; OX.chat = j.msgs || []; renderOxChat(was !== OX.chat.length); } }).catch(function(e){ if (OX && OX.id === id && first){ OX.chatErr = e.message; renderOxChat(true); } });
   if (first || !OX.info || Date.now() - (OX.infoAt || 0) > 15000)
-    okxReq('/orderinfo?id=' + encodeURIComponent(id)).then(function(j){ if (!OX || OX.id !== id) return; OX.info = j; OX.infoAt = Date.now();
+    okxReq('/orderinfo?id=' + encodeURIComponent(id)).then(function(j){ if (!OX || OX.id !== id) return; if (!j || !j.side || !j.cp){ OX.infoErr = 'биржа не отдала данные ордера'; return renderOx(); } OX.info = j; OX.infoAt = Date.now();
       if (j.side === 'sell' && j.status === 'new' && /^(paid|confirmed)$/.test(String(j.paymentStatus).toLowerCase()) && !OX.payerBusy && (!OX.payer || Date.now() - (OX.payerAt || 0) > 30000)){
         OX.payerBusy = true; okxReq('/payer?id=' + encodeURIComponent(id)).then(function(p){ if (OX && OX.id === id){ OX.payer = p; OX.payerAt = Date.now(); renderOx(); } }).catch(function(e){ if (OX && OX.id === id){ OX.payer = {found:true, read:false, why:e.message}; OX.payerAt = Date.now(); renderOx(); } }).then(function(){ if (OX) OX.payerBusy = false; });
       }
