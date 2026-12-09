@@ -14,7 +14,7 @@ apt-get install -y caddy >/dev/null
 IP=$(curl -4 -s https://api.ipify.org)
 HOST="${IP//./-}.sslip.io"
 TOKEN_FILE=/etc/caddy/relay-token
-[ -s "$TOKEN_FILE" ] || openssl rand -hex 24 > "$TOKEN_FILE"
+[ -s "$TOKEN_FILE" ] || openssl rand -hex 8 > "$TOKEN_FILE"
 TOKEN=$(cat "$TOKEN_FILE")
 
 cat > /etc/caddy/Caddyfile <<EOF
