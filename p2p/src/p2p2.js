@@ -71,6 +71,7 @@ function openOx(o){
 }
 function loadOx(first){
   var id = OX.id;
+  if (first && !window.P2TOPICS) okxReq('/topics').then(function(j){ window.P2TOPICS = j.topics || {}; if (OX) renderOx(); }).catch(function(){});
   if (first) okxReq('/payrc?id=' + encodeURIComponent(id)).then(function(j){ if (OX && OX.id === id){ OX.payRc = j.list || []; renderOx(); } }).catch(function(){});
   okxReq('/chat?id=' + encodeURIComponent(id)).then(function(j){ if (OX && OX.id === id){ var was = OX.chat ? OX.chat.length : -1; OX.chat = j.msgs || []; renderOxChat(was !== OX.chat.length); } }).catch(function(e){ if (OX && OX.id === id && first){ OX.chatErr = e.message; renderOxChat(true); } });
   if (first || !OX.info || Date.now() - (OX.infoAt || 0) > 15000)
@@ -391,7 +392,7 @@ function payList(amt){
 function payCards(i){
   var r = payList(i.fiat || 0), nm = function(c){ return esc((c.bank || '') + ' · ' + holderOf(c)) + ' <span class="mono">••' + esc(String(c.number || '').replace(/\D/g, '').slice(-4)) + '</span>'; };
   var h = '<div class="give"><div class="fl" style="margin:0">Заплатить с карты</div>';
-  var tb = function(c, amt){ var tp = ((S.set || {}).tgTopics || {})[holderOf(c)]; return holderOf(c) !== ME && tp ? '<span class="gv-b"><button type="button" data-paytp="' + esc(c.id) + '" data-amt="' + amt + '">📤 В тему</button></span>' : ''; };
+  var tb = function(c, amt){ var tp = (window.P2TOPICS || {})[holderOf(c)]; return holderOf(c) !== ME && tp ? '<span class="gv-b"><button type="button" data-paytp="' + esc(c.id) + '" data-amt="' + amt + '">📤 В тему</button></span>' : ''; };
   if (r.singles.length) h += r.singles.slice(0, OX.payAll ? 12 : 3).map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>можно отправить ' + moneyS(x.cap) + ' · баланс ' + moneyS(x.bal) + '</small></span></span>' + tb(x.c, i.fiat || 0) + '</div>'; }).join('') +
     (r.singles.length > 3 && !OX.payAll ? '<button type="button" class="link" data-payall>Ещё ' + (r.singles.length - 3) + '</button>' : '');
   else if (r.parts) h += '<p class="note" style="margin:0">Одной картой не хватает — частями:</p>' + r.parts.map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>отправить ' + money(x.amt) + '</small></span></span>' + tb(x.c, x.amt) + '</div>'; }).join('');
