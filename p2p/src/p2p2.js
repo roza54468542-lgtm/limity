@@ -389,11 +389,24 @@ function payList(amt){
 function payCards(i){
   var r = payList(i.fiat || 0), nm = function(c){ return esc((c.bank || '') + ' · ' + holderOf(c)) + ' <span class="mono">••' + esc(String(c.number || '').replace(/\D/g, '').slice(-4)) + '</span>'; };
   var h = '<div class="give"><div class="fl" style="margin:0">Заплатить с карты</div>';
-  if (r.singles.length) h += r.singles.slice(0, OX.payAll ? 12 : 3).map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>можно отправить ' + moneyS(x.cap) + ' · баланс ' + moneyS(x.bal) + '</small></span></span></div>'; }).join('') +
+  var tb = function(c, amt){ var tp = ((S.set || {}).tgTopics || {})[holderOf(c)]; return holderOf(c) !== ME && tp ? '<span class="gv-b"><button type="button" data-paytp="' + esc(c.id) + '" data-amt="' + amt + '">📤 В тему</button></span>' : ''; };
+  if (r.singles.length) h += r.singles.slice(0, OX.payAll ? 12 : 3).map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>можно отправить ' + moneyS(x.cap) + ' · баланс ' + moneyS(x.bal) + '</small></span></span>' + tb(x.c, i.fiat || 0) + '</div>'; }).join('') +
     (r.singles.length > 3 && !OX.payAll ? '<button type="button" class="link" data-payall>Ещё ' + (r.singles.length - 3) + '</button>' : '');
-  else if (r.parts) h += '<p class="note" style="margin:0">Одной картой не хватает — частями:</p>' + r.parts.map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>отправить ' + money(x.amt) + '</small></span></span></div>'; }).join('');
+  else if (r.parts) h += '<p class="note" style="margin:0">Одной картой не хватает — частями:</p>' + r.parts.map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>отправить ' + money(x.amt) + '</small></span></span>' + tb(x.c, x.amt) + '</div>'; }).join('');
   else h += '<p class="note" style="margin:0;color:var(--warn)">Не хватает: со всех карт вместе можно отправить ' + moneyS(r.total) + '.</p>';
   if (r.unknown) h += '<p class="note" style="margin:0">У ' + r.unknown + ' ' + plural(r.unknown, 'карты', 'карт', 'карт') + ' баланс неизвестен — их здесь нет.</p>';
   return h + '</div>';
 }
 document.addEventListener('click', function(e){ if (e.target.closest('#sOx [data-payall]') && OX){ OX.payAll = true; renderOx(); } });
+
+/* «📤 В тему»: карта продавца и сумма уходят в тему владельца карты в группе Telegram */
+document.addEventListener('click', function(e){
+  var t = e.target.closest('#sOx [data-paytp]'); if (!t || !OX) return;
+  var c = byId(S.cards, t.getAttribute('data-paytp')); if (!c) return;
+  if (!t.classList.contains('armed')){ t.classList.add('armed'); t.textContent = 'Точно?'; setTimeout(function(){ t.classList.remove('armed'); t.textContent = '📤 В тему'; }, 3500); return; }
+  t.disabled = true; t.textContent = '…';
+  var cp = (OX.info && OX.info.cp) || {};
+  okxReq('/paytopic', {orderId:OX.id, cardId:c.id, amount:+t.getAttribute('data-amt'), card:cp.card || OX.o.counterCard || '', name:cp.realName || '', bank:cp.bank || ''})
+    .then(function(r){ vib(15); toast('📤 Отправил в тему «' + r.topic + '»', 3500); t.textContent = '✓ Отправлено'; })
+    .catch(function(err){ toast(err.message, 6000); t.disabled = false; t.textContent = '📤 В тему'; });
+});
