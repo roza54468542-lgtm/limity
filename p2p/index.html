@@ -5152,7 +5152,7 @@ function giveList(i){
   list.sort(function(a, b){ return (b.free === null ? 0 : b.free) - (a.free === null ? 0 : a.free); });
   var rec = list.filter(function(x){ return x.c.id === i.rec; })[0];
   if (!rec && i.rec){ var rc = byId(S.cards, i.rec); if (rc) rec = {c:rc, free:null}; }
-  list = mixPeople(list.filter(function(x){ return !rec || x.c.id !== rec.c.id; }), rec ? rec.c : null);
+  list = sameBank(mixPeople(list.filter(function(x){ return !rec || x.c.id !== rec.c.id; }), rec ? rec.c : null), i.cp && i.cp.bank);
   if (rec) list.unshift(rec);
   return list;
 }
@@ -5161,7 +5161,7 @@ function giveCards(i){
   var open = OX.giveAll, show = open ? list.slice(0, 12) : list.slice(0, 3);
   return '<div class="give"><div class="fl" style="margin:0">Дать карту</div>' + show.map(function(x){
     var c = x.c, n = String(c.number).replace(/\s/g, '');
-    return '<div class="gv' + (c.id === i.rec ? ' rec' : '') + '"><span class="gv-t"><span><b class="mono">' + esc(/^UA/.test(n) ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</b><small>' + esc((c.bank || '') + (c.holder ? ' · ' + c.holder : '')) + (c.id === i.rec ? ' · советует бот' : '') + (x.free !== null ? ' · можно принять ' + moneyS(x.free) : '') + '</small></span></span>' +
+    return '<div class="gv' + (c.id === i.rec ? ' rec' : '') + '"><span class="gv-t"><span><b class="mono">' + esc(/^UA/.test(n) ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</b><small>' + esc((c.bank || '') + (c.holder ? ' · ' + c.holder : '')) + (c.id === i.rec ? ' · советует бот' : '') + (x.same ? ' · тот же банк, что у клиента' : '') + (x.free !== null ? ' · можно принять ' + moneyS(x.free) : '') + '</small></span></span>' +
       '<span class="gv-b"><button type="button" data-gvc="' + esc(c.id) + '" aria-label="Копировать">📋 Копировать</button></span></div>';
   }).join('') + (list.length > 3 && !open ? '<button type="button" class="link" data-gvall>Ещё ' + (list.length - 3) + '</button>' : '') + '</div>';
 }
@@ -5202,13 +5202,14 @@ function payList(amt){
   var singles = rows.filter(function(x){ return x.cap >= amt; }).sort(function(a, b){ return a.cap - b.cap; });
   var parts = null;
   if (!singles.length){ var left = amt, p = []; rows.slice().sort(function(a, b){ return b.cap - a.cap; }).forEach(function(x){ if (left <= 0) return; var v = Math.min(x.cap, left); p.push({c:x.c, amt:v}); left -= v; }); if (left <= 0) parts = p; }
-  return {singles:mixPeople(singles), parts:parts, total:rows.reduce(function(a, x){ return a + x.cap; }, 0), unknown:S.cards.filter(function(c){ return !c.off && !isFop(c) && cardBal(c) === null; }).length};
+  return {singles:sameBank(mixPeople(singles), payList.bank), parts:parts, total:rows.reduce(function(a, x){ return a + x.cap; }, 0), unknown:S.cards.filter(function(c){ return !c.off && !isFop(c) && cardBal(c) === null; }).length};
 }
 function payCards(i){
+  payList.bank = i.cp && i.cp.bank;
   var r = payList(i.fiat || 0), nm = function(c){ return esc((c.bank || '') + ' · ' + holderOf(c)) + ' <span class="mono">••' + esc(String(c.number || '').replace(/\D/g, '').slice(-4)) + '</span>'; };
   var h = '<div class="give"><div class="fl" style="margin:0">Заплатить с карты</div>';
   var tb = function(c, amt){ var tp = (window.P2TOPICS || {})[holderOf(c)]; return holderOf(c) !== ME && tp ? '<span class="gv-b"><button type="button" data-paytp="' + esc(c.id) + '" data-amt="' + amt + '">📤 В тему</button></span>' : ''; };
-  if (r.singles.length) h += r.singles.slice(0, OX.payAll ? 12 : 3).map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>можно отправить ' + moneyS(x.cap) + ' · баланс ' + moneyS(x.bal) + '</small></span></span>' + tb(x.c, i.fiat || 0) + '</div>'; }).join('') +
+  if (r.singles.length) h += r.singles.slice(0, OX.payAll ? 12 : 3).map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>' + (x.same ? 'тот же банк, что у продавца · ' : '') + 'можно отправить ' + moneyS(x.cap) + ' · баланс ' + moneyS(x.bal) + '</small></span></span>' + tb(x.c, i.fiat || 0) + '</div>'; }).join('') +
     (r.singles.length > 3 && !OX.payAll ? '<button type="button" class="link" data-payall>Ещё ' + (r.singles.length - 3) + '</button>' : '');
   else if (r.parts) h += '<p class="note" style="margin:0">Одной картой не хватает — частями:</p>' + r.parts.map(function(x){ return '<div class="gv"><span class="gv-t"><span><b>' + nm(x.c) + '</b><small>отправить ' + money(x.amt) + '</small></span></span>' + tb(x.c, x.amt) + '</div>'; }).join('');
   else h += '<p class="note" style="margin:0;color:var(--warn)">Не хватает: со всех карт вместе можно отправить ' + moneyS(r.total) + '.</p>';
@@ -5250,6 +5251,19 @@ document.addEventListener('click', function(e){
   fetch(String(t.okxUrl).replace(/\/+$/, '') + '/tgfile?id=' + encodeURIComponent(x.fileId), {headers:{'x-app-key':t.okxKey}}).then(function(r){ if (!r.ok) throw new Error('не скачался'); return r.blob(); })
     .then(function(b){ p.textContent = 'Открыть'; window.open(URL.createObjectURL(b), '_blank'); }).catch(function(err){ p.textContent = 'Открыть'; toast('Файл: ' + err.message); });
 });
+
+/* банк клиента = банк моей карты → она первой (Приват → Приват, Моно → Моно) */
+function bnorm(s){
+  s = String(s || '').toLowerCase();
+  var m = [[/приват|privat/, 'privat'], [/моно|mono|універсал|universal/, 'mono'], [/пумб|pumb|fuib/, 'pumb'], [/ощад|oschad/, 'oschad'], [/а-банк|a-bank|абанк|abank/, 'abank'], [/sense|сенс|альфа/, 'sense'], [/отп|otp/, 'otp'], [/izi|ізі|изи/, 'izi'], [/райф|raif/, 'raif'], [/укрсиб|ukrsib/, 'ukrsib'], [/novapay|новапей|нова пей/, 'novapay'], [/укргаз|ukrgas/, 'ukrgas']];
+  for (var k = 0; k < m.length; k++) if (m[k][0].test(s)) return m[k][1];
+  return '';
+}
+function sameBank(list, bank){
+  var k = bnorm(bank); if (!k) return list;
+  var a = list.filter(function(x){ return bnorm(x.c.bank) === k; }); a.forEach(function(x){ x.same = true; });
+  return a.concat(list.filter(function(x){ return bnorm(x.c.bank) !== k; }));
+}
 
 /* ================= редактор объявления: цена, количество, лимиты, время, условия ================= */
 var AE = null;
