@@ -1138,6 +1138,8 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
   <div class="col"><div class="fl">Контрагент</div><label class="field"><input id="dC" type="text" maxlength="60" placeholder="Имя или ник" autocomplete="off" list="dlCp"></label></div>
   <datalist id="dlCp"></datalist>
   <label class="field"><input id="dN" type="text" maxlength="120" placeholder="Заметка (необязательно)" autocomplete="off"></label>
+  <button class="togrow" id="dForkT" type="button"><span>Вилка<span class="cnt" style="display:block;font-weight:500;margin-top:2px">Пара к ордеру на другой бирже: профит = зазор, средний курс не трогает</span></span><span class="switch" id="dForkSw" role="switch" aria-checked="false"></span></button>
+  <div class="col" id="dForkBox" hidden><div class="fl">Вторая половина вилки</div><label class="field"><select id="dFork" style="width:100%;background:none;border:0;color:var(--ink);font:inherit"></select></label><p class="note" id="dForkCalc" style="margin:4px 0 0"></p></div>
   <button class="togrow" id="dOffT" type="button" hidden><span>Учитывать в профите<span class="cnt">Выключи, если этот ордер не должен попадать в расчёт</span></span><span class="switch" id="dOffSw" role="switch" aria-checked="true"></span></button>
   <button class="btn" id="dSave" type="button">Сохранить</button>
   <button class="btn ghost sm" id="dReset" type="button" hidden>Вернуть как в OKX</button>
@@ -3441,13 +3443,28 @@ function kyiv(ts){
 }
 function computeProfit(deals, start){
   var act = [];
-  deals.forEach(function(d){ if (!d || d.off || !(d.q > 0) || !(d.u > 0) || !d.t) return; var k = kyiv(d.t); act.push({id:d.id, s:d.s, q:d.q, u:d.u, t:d.t, c:d.c || '', src:d.src, day:k.day, hour:k.hour}); });
+  // вилки: сделка с полем fork + её пара другой стороны. Профит = зазор × количество, в средний курс не идут;
+  // если количества разные — остаток идёт в обычный учёт
+  var ix = {}, forks = [], skip = {};
+  deals.forEach(function(d){ if (d && d.id) ix[d.id] = d; });
+  deals.forEach(function(d){
+    var o = d && d.fork ? ix[d.fork] : null;
+    if (!o || d.off || o.off || o.s === d.s || skip[d.id] || skip[o.id] || !(d.q > 0) || !(o.q > 0) || !(d.u > 0) || !(o.u > 0) || !d.t || !o.t) return;
+    var sell = d.s === 's' ? d : o, buy = d.s === 's' ? o : d, mq = Math.min(sell.q, buy.q);
+    skip[sell.id] = skip[buy.id] = 1;
+    var fp = mq * (sell.u / sell.q - buy.u / buy.q), t = Math.max(sell.t, buy.t);
+    forks.push({sell:sell.id, buy:buy.id, q:mq, profit:fp, t:t, day:kyiv(t).day});
+    [sell, buy].forEach(function(x){ if (x.q - mq > 1e-6) deals.push(Object.assign({}, x, {id:x.id + '#rest', fork:null, q:x.q - mq, u:x.u * (x.q - mq) / x.q})); });
+  });
+  deals.forEach(function(d){ if (!d || skip[d.id] || d.off || !(d.q > 0) || !(d.u > 0) || !d.t) return; var k = kyiv(d.t); act.push({id:d.id, s:d.s, q:d.q, u:d.u, t:d.t, c:d.c || '', src:d.src, day:k.day, hour:k.hour}); });
   act.sort(function(a, b){ return a.t - b.t; });
   var days = [], byDay = {}, cur = null;
   act.forEach(function(d){
     if (!cur || cur.day !== d.day){ cur = {day:d.day, buys:[], sells:[]}; days.push(cur); byDay[d.day] = cur; }
     (d.s === 'b' ? cur.buys : cur.sells).push(d);
   });
+  forks.forEach(function(f){ if (!byDay[f.day]){ var z = {day:f.day, buys:[], sells:[]}; days.push(z); byDay[f.day] = z; } });
+  days.sort(function(a, b){ return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
   var q = start && start.q > 0 ? start.q : 0, avg = start && start.q > 0 ? start.avg : 0, lastCost = q > 0 ? avg : null;
   var sale = {};                                  // id продажи → её доля профита
   days.forEach(function(g){
@@ -3470,8 +3487,10 @@ function computeProfit(deals, start){
     var nq = q + bQ - sQ; g.over = nq < -1e-6 ? -nq : 0; if (nq < 0) nq = 0;
     q = nq; if (cost !== null){ avg = cost; lastCost = cost; }
     g.restQ = q; g.restAvg = q > 0 ? avg : null;
+    g.forkP = 0; g.forkQ = 0; g.forkN = 0;
   });
-  return {days:days, byDay:byDay, sale:sale, rest:{q:q, avg:q > 0 ? avg : null}, deals:act};
+  forks.forEach(function(f){ var g = byDay[f.day]; g.forkP += f.profit; g.forkQ += f.q; g.forkN++; g.profit += f.profit; g.n += 2; sale[f.sell] = f.profit; });
+  return {days:days, byDay:byDay, sale:sale, rest:{q:q, avg:q > 0 ? avg : null}, deals:act, forks:forks};
 }
 /* ===== «Кола»: профит каждой продажи считается по покупкам, которые её «закрыли» =====
    · каждый день с продажами открывает коло объёмом в весь проданный за день USDT;
@@ -3838,7 +3857,8 @@ function vHome(){
 function dealRow(d){
   if (!d) return '';
   var c = calc(), pr = d.s === 's' && !d.off ? c.sale[d.id] : null, pp = d.q ? d.u / d.q : 0;
-  var tag = d.src === 'man' || d.src === 'op' ? (d.g || 'Вручную') : (d.ed ? 'изменён' : '');
+  var fk = (c.forks || []).some(function(f){ return f.sell === d.id || f.buy === d.id; });
+  var tag = fk ? 'вилка' : d.src === 'man' || d.src === 'op' ? (d.g || 'Вручную') : (d.ed ? 'изменён' : '');
   return '<button class="dl' + (d.off ? ' off' : '') + '" data-deal="' + esc(d.id) + '"><span class="oic ' + (d.s === 's' ? 'sell' : 'buy') + '">' + (d.s === 's' ? IC_SELL : IC_BUY) + '</span>' +
     '<span class="mid"><span class="t1">' + (d.s === 's' ? 'Продажа ' : 'Покупка ') + usdt(d.q) + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + (d.off ? '<span class="tag">не учитывается</span>' : '') + '</span>' +
     '<span class="t2">' + timeStr(d.t) + ' · ' + price(pp) + ' ₴' + (d.c ? ' · ' + esc(d.c) : '') + (d.n ? ' · ' + esc(d.n) : '') + '</span></span>' +
@@ -4001,11 +4021,35 @@ function openDeal(d){
   var cps = {}; allDeals().forEach(function(x){ if (x.c) cps[x.c] = (cps[x.c] || 0) + 1; });
   $('#dlCp').innerHTML = Object.keys(cps).sort(function(a, b){ return cps[b] - cps[a]; }).slice(0, 60).map(function(k){ return '<option value="' + esc(k) + '">'; }).join('');
   $('#dOffT').hidden = !d; $('#dReset').hidden = !(isOkx && d.ed && d.o);
+  DL.fork = d && d.fork ? d.fork : (d && forkPartnerOf(d.id)) || ''; DL.forkOn = !!DL.fork;
   var del = $('#dDel'); del.hidden = !d || isOkx; del.classList.remove('armed'); del.textContent = 'Удалить сделку';
   syncDeal(); openSheet('sDeal');
 }
+/* вилка: вторая половина — сделка другой стороны в пределах ±3 суток, ещё не в паре */
+function forkPartnerOf(id){ var r = ''; allDeals().forEach(function(x){ if (x.fork === id) r = x.id; }); return r; }
+function forkOptions(){
+  var ds = $('#dDate').value, t = /^\d{4}-\d{2}-\d{2}$/.test(ds) ? new Date(ds + 'T' + ($('#dTime').value || '12:00')).getTime() : Date.now();
+  var used = {}; allDeals().forEach(function(x){ if (x.fork && x.id !== DL.id){ used[x.fork] = 1; used[x.id] = 1; } });
+  return allDeals().filter(function(x){ return x.s !== DL.s && x.id !== DL.id && !x.off && x.q > 0 && Math.abs(x.t - t) < 3 * 86400000 && (!used[x.id] || x.id === DL.fork); })
+    .sort(function(a, b){ return Math.abs(a.t - t) - Math.abs(b.t - t); }).slice(0, 25);
+}
+function syncFork(){
+  $('#dForkSw').setAttribute('aria-checked', String(!!DL.forkOn)); $('#dForkBox').hidden = !DL.forkOn;
+  if (!DL.forkOn) return;
+  var opts = forkOptions();
+  $('#dFork').innerHTML = opts.length ? opts.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === DL.fork ? ' selected' : '') + '>' + (x.s === 's' ? 'Продажа ' : 'Покупка ') + usdt(x.q) + ' по ' + price(x.u / x.q) + ' · ' + timeStr(x.t) + ' ' + kyiv(x.t).day.slice(8, 10) + '.' + kyiv(x.t).day.slice(5, 7) + (x.c ? ' · ' + esc(x.c) : '') + '</option>'; }).join('') : '<option value="">Нет подходящих сделок другой стороны за ±3 дня</option>';
+  if (!DL.fork && opts[0]) DL.fork = opts[0].id;
+  var pr = byIdDeal(DL.fork), q = num($('#dQ').value), u = num($('#dU').value);
+  if (pr && q > 0 && u > 0){ var mine = u / q * 100, his = pr.u / pr.q, mq = Math.min(q, pr.q), sp = DL.s === 's' ? mine - his : his - mine;
+    $('#dForkCalc').innerHTML = 'Зазор ' + price(sp) + ' ₴ × ' + usdt(mq) + ' = <b class="' + pnlCls(sp * mq) + '">' + signed(sp * mq) + '</b>' + (Math.abs(q - pr.q) > 0.01 ? ' · остаток ' + usdt(Math.abs(q - pr.q)) + ' пойдёт в обычный учёт' : ''); }
+  else $('#dForkCalc').textContent = '';
+}
+function byIdDeal(id){ var r = null; if (!id) return null; allDeals().forEach(function(x){ if (x.id === id) r = x; }); return r; }
+$('#dForkT').addEventListener('click', function(){ DL.forkOn = !DL.forkOn; if (!DL.forkOn) DL.fork = ''; else if (!DL.orig || DL.orig.src === 'man') DL.g = 'Другая биржа'; syncDeal(); });
+$('#dFork').addEventListener('change', function(){ DL.fork = this.value; syncFork(); });
 function syncDeal(){
   setSeg($('#dSide'), DL.s === 's' ? 1 : 0); pressSet($('#dSide'), 'data-ds', DL.s);
+  syncFork();
   pressSet($('#dTags'), 'data-dg', DL.g);
   $('#dOffSw').setAttribute('aria-checked', String(!DL.off));
   var q = num($('#dQ').value), u = num($('#dU').value), p = num($('#dP').value);
@@ -4047,6 +4091,9 @@ $('#dSave').addEventListener('click', function(){
   d.c = $('#dC').value.trim().slice(0, 60); d.n = $('#dN').value.trim().slice(0, 120);
   if (d.src === 'man') d.g = DL.g || '';
   if (DL.off) d.off = 1; else delete d.off;
+  // вилка хранится у этой сделки (ссылка на вторую половину); у второй ссылку снимаем, чтобы не было двух пар
+  if (DL.forkOn && DL.fork) d.fork = DL.fork; else delete d.fork;
+  var back = byIdDeal(DL.fork); if (back && back.fork && back.fork !== DL.id && d.fork){ var bd = findDeal(back.id); if (bd){ var b2 = {}; for (var k2 in bd) if (k2 !== 'id' && k2 !== 'm' && k2 !== 'fork') b2[k2] = bd[k2]; store.putDeal(bd.m, bd.id, b2).catch(dbErr); } }
   Object.keys(d).forEach(function(k){ if (d[k] === '' || d[k] === undefined) delete d[k]; });
   var id = DL.id || ('man' + uid()), m = kyiv(t).day.slice(0, 7);
   var p1 = store.putDeal(m, id, d);
