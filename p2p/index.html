@@ -1849,6 +1849,7 @@ function FirebaseStore(db){
       un.push(db.collection('lbot').doc('debts').onSnapshot(function(d){ cb('debts', ((d.exists ? d.data() : {}) || {}).d || {}); }, function(e){ console.error(e); }));
       un.push(db.collection('lbot').doc('grp').onSnapshot(function(d){ var o = d.exists ? d.data() : {}; cb('grp', {robotAt:o.robotAt || 0, seenAt:o.seenAt || 0}); }, function(e){ console.error(e); }));
       un.push(db.collection('lbot').doc('ibanmap').onSnapshot(function(d){ cb('ibmap', d.exists ? d.data() : {}); }, function(e){ console.error(e); }));
+      un.push(db.collection('lbot').doc('newcards').onSnapshot(function(d){ var o = d.exists ? d.data() : {}; if (o.all && o.all !== '[]') cb('newcards', 1); }, function(e){ console.error(e); }));
       un.push(db.collection('lbot').doc('state').onSnapshot(function(d){ var o = d.exists ? d.data() : {}; delete o.orders; cb('bot', o); }, function(e){ console.error(e); }));
       return function(){ un.forEach(function(f){ f(); }); };
     },
@@ -1864,6 +1865,8 @@ function FirebaseStore(db){
     putMany: function(m, map){ return db.collection('pdeals').doc(m).set({d:map}, {merge:true}); },
     delDeal: function(m, id){ return db.collection('pdeals').doc(m).update(new firebase.firestore.FieldPath('d', id), firebase.firestore.FieldValue.delete()); },
     setPSettings: function(p){ return db.collection('psettings').doc('main').set(p, {merge:true}); },
+    /* карты, добавленные через Telegram: бот кладёт их в lbot/newcards, забирает одно устройство (транзакция) */
+    takeNewCards: function(){ var ref = db.collection('lbot').doc('newcards'); return db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ var o = d.exists ? d.data() : {}, a = []; try { a = JSON.parse(o.all || '[]'); } catch(e){} if (!a.length) return []; tx.set(ref, {all:'[]', takenAt:Date.now()}); return a; }); }); },
     /* «застолбить» ордер, чтобы его не обработали два устройства сразу */
     claim: function(id, dev){ var ref = db.collection('lorders').doc(id); return db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ var o = d.exists ? d.data() : null; if (!o || o.done) return false; if (o.claimBy && o.claimBy !== dev && Date.now() - (o.claimAt || 0) < 120000) return false; tx.update(ref, {claimBy:dev, claimAt:Date.now()}); return true; }); }).catch(function(e){ console.error(e); return false; }); }
   };
@@ -4609,12 +4612,29 @@ function onData(c, list){
   if (c === 'pdeals' || c === 'pset'){ PROF.onData(c, list); return; }
   if (c === 'phones'){ S.phones = list || []; if (S.view === 'warm' && S.ready.c && S.ready.o) queueRender(); return; }
   if (c === 'ibmap'){ S.ibmap = list || {}; return; }
+  if (c === 'newcards'){ importNewCards(); return; }
   if (c === 'debts'){ S.debts = list || {}; queueRender(); return; }
   if (c === 'grp'){ S.grp = list || {}; return; }
   if (c === 'bot'){ S.bot = list || {}; if (S.offline !== undefined && Date.now() - (S.offAt || 0) > 90000) S.offline = undefined; if (S.view === 'settings' || okxOn()) queueRender(); refreshAutoPanel(); return; }
   if (c === 'cards'){ S.cards = list.filter(function(k){ return k && typeof k === 'object'; }).sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); }); S.ready.c = true; }
   else { S.ops = list.filter(function(o){ return o && typeof o.amount === 'number' && o.date && o.card; }); S.ready.o = true; }
   queueRender();
+}
+var NC_BUSY = false;
+function importNewCards(){
+  if (NC_BUSY || !store.takeNewCards) return;
+  if (!S.ready.c){ setTimeout(importNewCards, 1500); return; }
+  NC_BUSY = true;
+  store.takeNewCards().then(function(list){
+    var n = 0;
+    (list || []).forEach(function(x){
+      var num = digits(x.number || '');
+      if (num.length !== 16 || S.cards.some(function(c){ return digits(c.number) === num; })) return;
+      store.put('lcards', uid(), {holder:String(x.holder || '').slice(0, 30), bank:String(x.bank || '').slice(0, 30), number:num, limOut:+x.limOut || 0, limIn:+x.limIn || 0, off:false, fop:false, iban:'', ts:Date.now() + n}).catch(dbErr);
+      n++;
+    });
+    if (n) toast('➕ Из Telegram добавлено карт: ' + n, 3000);
+  }).catch(function(e){ console.error(e); }).then(function(){ NC_BUSY = false; });
 }
 function startData(){ S.ready = {c:false, o:false}; unlisten = store.listen(onData); }
 if (DEMO){ $('#demoBadge').hidden = false; store = DemoStore(); startData(); }
