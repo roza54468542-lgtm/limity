@@ -4994,7 +4994,7 @@ function renderOx(){
   $('#oxBody').innerHTML = h;
   var ph = P2SET().phrases || [];
   $('#oxPh').innerHTML = ph.map(function(t, k){ return '<button type="button" data-oxph="' + k + '">' + esc(t) + '</button>'; }).join('') + (cp.card && !buy ? '' : '');
-  $('#oxSend').disabled = st !== 'new';
+  if (!OX.sending) $('#oxSend').disabled = false; // писать можно и после завершения ордера
   if (!OX.chat) renderOxChat(false);
 }
 function renderOxChat(scroll){
