@@ -867,7 +867,9 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
   <div class="optcards" id="oCards"></div>
   <div id="oToWrap" class="stack" hidden>
     <div class="fl">Куда</div>
-    <label class="field"><select id="oTo"></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>
+    <label class="field" style="height:42px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="oToSearch" type="text" placeholder="Поиск: имя, банк или 4 цифры" autocomplete="off"></label>
+    <div class="chips" id="oToWho"></div>
+    <div class="optcards" id="oTo"></div>
     <button class="togrow" id="oLimT" type="button"><span>Считать в лимитах<span class="cnt">Уход с первой карты и приход на вторую попадут в лимиты</span></span><span class="switch" id="oLimSw" role="switch" aria-checked="true"></span></button>
   </div>
   <div id="oSplitW" class="splt" hidden>
@@ -1873,7 +1875,7 @@ function openOp(o, opts){
   $('#oTitle').textContent = o ? (OP.dir === 'xfer' ? 'Перевод между картами' : 'Запись') : 'Новая запись';
   $('#oRate').value = o && o.rate > 0 ? kopIn(o.rate) : '';
   $('#oAmt').value = o ? kopIn(Math.abs(o.amount)) : ''; $('#oDate').value = o ? o.date : today(); $('#oNote').value = o ? (o.note || '') : '';
-  $('#oSearch').value = ''; OPW = opts.who || (S.view === 'cards' && S.person) || 'all'; renderOpWho(); $('#oOcr').hidden = true; $('#oSkip').hidden = true; $('#oDrop').hidden = !!o; $('#oDupe').hidden = true; $('#oImg').hidden = false; $('#oBez').hidden = true; $('#oBezN').hidden = true; $('#oOrdSkip').hidden = true; OP.okx = null; OP.okxRc = null; $('#oRawWrap').hidden = true; $('#oRawBtn').hidden = true; $('#oRawBtn').textContent = 'Показать прочитанный текст';
+  $('#oSearch').value = ''; $('#oToSearch').value = ''; OTW = 'all'; OPW = opts.who || (S.view === 'cards' && S.person) || 'all'; renderOpWho(); $('#oOcr').hidden = true; $('#oSkip').hidden = true; $('#oDrop').hidden = !!o; $('#oDupe').hidden = true; $('#oImg').hidden = false; $('#oBez').hidden = true; $('#oBezN').hidden = true; $('#oOrdSkip').hidden = true; OP.okx = null; OP.okxRc = null; $('#oRawWrap').hidden = true; $('#oRawBtn').hidden = true; $('#oRawBtn').textContent = 'Показать прочитанный текст';
   var d = $('#oDel'); d.hidden = !o; d.classList.remove('armed'); d.textContent = 'Удалить';
   OP.split = null; renderSplit();
   renderOpCards(); syncOp(); if (!opts.keep) openSheet('sOp');
@@ -1960,9 +1962,27 @@ function renderOpCards(){
   }).join('') : '<div class="empty" style="padding:10px">Карт не найдено</div>';
   pressSet($('#oCards'), 'data-oc', OP.card);
 }
+/* «Куда» — такой же список карт, как «Откуда»: поиск, люди, баланс и лимит (раньше был выпадающий список) */
+var OTW = 'all';
 function renderOpTo(){
-  var opts = S.cards.filter(function(c){ return c.id !== OP.card && (!c.off || c.id === OP.to); });
-  $('#oTo').innerHTML = '<option value="">Выбери карту</option>' + opts.map(function(c){ return '<option value="' + esc(c.id) + '"' + (c.id === OP.to ? ' selected' : '') + '>' + esc(c.bank + (isFop(c) ? ' ФОП' : '') + ' ••' + last4(c) + ' · ' + (c.holder || '')) + '</option>'; }).join('');
+  var hs = holders(); if (OTW !== 'all' && !hs.some(function(h){ return h[0] === OTW; })) OTW = 'all';
+  $('#oToWho').innerHTML = '<button type="button" class="chip" data-tw="all" aria-pressed="' + (OTW === 'all') + '">Все</button>' + hs.map(function(h){ return '<button type="button" class="chip" data-tw="' + esc(h[0]) + '" aria-pressed="' + (OTW === h[0]) + '">' + esc(h[0]) + '</button>'; }).join('');
+  var q = $('#oToSearch').value.trim().toLowerCase(), qd = digits(q), order = hs.map(function(h){ return h[0]; });
+  var list = S.cards.filter(function(c){
+    if (c.id === OP.card) return false;
+    if (c.id === OP.to) return true;
+    if (c.off) return false;
+    if (OTW !== 'all' && !q && holderOf(c) !== OTW) return false;
+    if (!q) return true;
+    return (c.holder || '').toLowerCase().indexOf(q) > -1 || (c.bank || '').toLowerCase().indexOf(q) > -1 || (qd && digits(c.number).indexOf(qd) > -1);
+  }).map(function(c){ return {c:c, s:stat(c)}; }).sort(function(a, b){ return (a.c.id === OP.to ? -1 : b.c.id === OP.to ? 1 : 0) || order.indexOf(holderOf(a.c)) - order.indexOf(holderOf(b.c)) || a.s.p - b.s.p; });
+  var lastH = null, grp = OTW === 'all' && !q;
+  $('#oTo').innerHTML = list.length ? list.map(function(x, i){
+    var c = x.c, st = x.s, hd = '';
+    if (grp && !(i === 0 && c.id === OP.to) && holderOf(c) !== lastH){ lastH = holderOf(c); hd = '<div class="ocg">' + esc(lastH) + '</div>'; }
+    return hd + '<button type="button" class="oc" data-to="' + esc(c.id) + '" style="--hc:' + heat(st.p) + '"><span class="dot"></span><span class="mid"><span class="t1">' + cardBadge(c, 'sm') + esc(c.holder || 'Без имени') + ' ••' + esc(last4(c)) + (isFop(c) ? ' ФОП' : '') + '</span><span class="t2">' + (st.bal !== null ? 'баланс ' + money(st.bal, true) + ' · ' : '') + 'лимит осталось ' + money(st.left, true) + '</span></span><span class="pc">' + (st.lim ? Math.round(st.p * 100) + '%' : '—') + '</span></button>';
+  }).join('') : '<div class="empty" style="padding:10px">Карт не найдено</div>';
+  pressSet($('#oTo'), 'data-to', OP.to);
 }
 function syncOp(){
   var ix = OP.dir === 'in' ? 1 : OP.dir === 'xfer' ? 2 : 0;
@@ -1989,7 +2009,9 @@ $('#oRate').addEventListener('input', syncRate);
 $('#oAmt').addEventListener('input', syncRate);
 $('#oDir').addEventListener('click', function(e){ var b = e.target.closest('[data-od]'); if (!b) return; if (OP.id && ((OP.dir === 'xfer') !== (b.getAttribute('data-od') === 'xfer'))){ toast('Тип записи менять нельзя, удали и создай заново'); return; } OP.dir = b.getAttribute('data-od'); syncOp(); });
 $('#oCards').addEventListener('click', function(e){ var b = e.target.closest('[data-oc]'); if (b){ OP.card = b.getAttribute('data-oc'); if (OP.to === OP.card) OP.to = null; syncOp(); } });
-$('#oTo').addEventListener('change', function(e){ OP.to = e.target.value || null; });
+$('#oTo').addEventListener('click', function(e){ var b = e.target.closest('[data-to]'); if (b){ OP.to = b.getAttribute('data-to'); renderOpTo(); } });
+$('#oToWho').addEventListener('click', function(e){ var b = e.target.closest('[data-tw]'); if (!b) return; OTW = b.getAttribute('data-tw'); renderOpTo(); });
+$('#oToSearch').addEventListener('input', renderOpTo);
 $('#oLimT').addEventListener('click', function(){ OP.lim = !OP.lim; syncOp(); });
 $('#oSearch').addEventListener('input', renderOpCards);
 
@@ -2048,7 +2070,7 @@ function readOpForm(){
 }
 function validOp(sp){
   if (!sp.card){ shake($('#oCards')); toast(sp.dir === 'xfer' ? 'Выбери, с какой карты' : 'Выбери карту'); return false; }
-  if (sp.dir === 'xfer' && (!sp.to || sp.to === sp.card)){ shake($('#oTo').parentNode); toast('Выбери, на какую карту'); return false; }
+  if (sp.dir === 'xfer' && (!sp.to || sp.to === sp.card)){ shake($('#oTo')); toast('Выбери, на какую карту'); return false; }
   if (!(sp.amount > 0)){ shake($('#oAmt').parentNode); toast('Впиши сумму'); return false; }
   if (isNaN(sp.rate) || sp.rate < 0 || (sp.rate > 0 && (sp.rate < 1000 || sp.rate > 20000))){ shake($('#oRate').parentNode); toast('Курс впиши числом, например 41,25'); return false; }
   return true;
