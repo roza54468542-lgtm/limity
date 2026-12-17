@@ -1538,6 +1538,30 @@ function FirebaseStore(db){
     claim: function(id, dev){ var ref = db.collection('lorders').doc(id); return db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ var o = d.exists ? d.data() : null; if (!o || o.done) return false; if (o.claimBy && o.claimBy !== dev && Date.now() - (o.claimAt || 0) < 120000) return false; tx.update(ref, {claimBy:dev, claimAt:Date.now()}); return true; }); }).catch(function(e){ console.error(e); return false; }); }
   };
 }
+/* ⏳ контроль отправки: база подтверждает запись только когда она реально дошла до сервера.
+   Если подтверждения нет 8 секунд — правка лежит только на этом устройстве, другие её не увидят. Показываем плашку */
+var SYNC = {n:0, late:0};
+function syncBadge(){
+  var el = document.getElementById('syncBadge');
+  if (!el){ el = document.createElement('div'); el.id = 'syncBadge'; el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:9999;padding:8px 14px;border-radius:999px;background:var(--warn);color:#111;font-weight:700;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;cursor:pointer;max-width:92vw;text-align:center'; el.onclick = function(){ toast('Правки сохранены только на этом устройстве и уйдут в базу, когда появится связь. Если не уходят долго — перезапусти приложение (Ctrl+Shift+R на ноуте), но НЕ выходи из аккаунта, иначе они пропадут.', 7000); }; document.body.appendChild(el); }
+  el.style.display = SYNC.late > 0 ? 'block' : 'none';
+  el.textContent = '⏳ Не отправлено в базу: ' + SYNC.late + ' — другие устройства этого не видят';
+}
+function syncWrap(st){
+  ['put','patch','del','setSettings','debtSet','debtDel','setIban','putDeal','putMany','delDeal','setPSettings'].forEach(function(k){
+    var f = st[k]; if (typeof f !== 'function') return;
+    st[k] = function(){
+      var p = f.apply(st, arguments), late = false;
+      SYNC.n++;
+      var t = setTimeout(function(){ late = true; SYNC.late++; syncBadge(); }, 8000);
+      var done = function(){ clearTimeout(t); SYNC.n--; if (late){ SYNC.late--; syncBadge(); if (!SYNC.late) toast('✓ Всё отправлено в базу'); } };
+      p.then(done, done);
+      return p;
+    };
+  });
+  return st;
+}
+window.addEventListener('beforeunload', function(e){ if (SYNC.late > 0){ e.preventDefault(); e.returnValue = ''; } });
 function dbErr(e){
   if (e && e.code === 'permission-denied') toast('Нет доступа к базе. Обнови правила Firestore из файла firestore-rules.txt.', 5000);
   else toast('Не удалось сохранить. Проверь интернет.', 3500);
@@ -4374,7 +4398,7 @@ else {
           if (!u) return show('login');
           S.email = u.email || '';
           if (OWNER && (u.email || '').toLowerCase() !== OWNER){ $('#deniedTxt').textContent = 'Эта база открыта только владельцу. Ты вошёл как ' + u.email + '.'; return show('denied'); }
-          store = FirebaseStore(db); show('splash'); $('#splashTxt').textContent = 'Загружаем карты…'; startData();
+          store = syncWrap(FirebaseStore(db)); show('splash'); $('#splashTxt').textContent = 'Загружаем карты…'; startData();
         });
       });
     })
