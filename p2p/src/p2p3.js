@@ -134,3 +134,19 @@ document.addEventListener('click', function(e){
   AD.draft = AD.draft || {}; AD.draft[id] = v; renderAds(); vib(10);
   toast('Цена ' + v + ' — нажми «Поставить цену»', 3000);
 });
+
+/* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
+   Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
+var P2P_BUILD = 'dev', UPD_WAIT = false;
+function updCheck(){
+  if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
+  fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+    var m = /var P2P_BUILD = '([0-9a-f]+)'/.exec(t || ''); if (!m || m[1] === P2P_BUILD) return;
+    if (document.querySelector('.sheet.on')){ if (!UPD_WAIT){ UPD_WAIT = true; toast('Есть обновление — применю, когда закроешь окно', 3000); } return; }
+    location.reload();
+  }).catch(function(){});
+}
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) updCheck(); });
+window.addEventListener('focus', updCheck);
+setInterval(function(){ if (UPD_WAIT && !document.querySelector('.sheet.on')) updCheck(); }, 3000);
+setInterval(updCheck, 600000);

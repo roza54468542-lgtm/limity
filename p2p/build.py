@@ -85,6 +85,10 @@ rep("if ('serviceWorker' in navigator && location.protocol === 'https:'", js + "
 
 # один раз переводим на «Строгий» (просили серьёзнее); дальше стиль можно сменить в настройках
 rep("applyTheme();\n\nvar S = {", "if (!PR.proV){ PR.proV = 1; PR.theme = 'pro'; PR.shape = 'std'; savePrefs(); }\napplyTheme();\n\nvar S = {")
+# версия сборки (по содержимому): открытое приложение само замечает новую версию и перезагружается
+import hashlib
+BID = hashlib.md5(s.encode('utf-8')).hexdigest()[:10]
+s = s.replace("var P2P_BUILD = 'dev',", "var P2P_BUILD = '" + BID + "',")
 open(os.path.join(P, 'index.html'), 'w', encoding='utf-8').write(s)
 # config и иконки берём у «Лимитов»; свой service worker и манифест — в p2p/
 shutil.copyfile(os.path.join(ROOT, 'config.js'), os.path.join(P, 'config.js'))
