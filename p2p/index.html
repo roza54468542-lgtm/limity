@@ -774,6 +774,13 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .ptoday .pt1 b{font:600 22px/1.1 var(--f-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ptoday .pt2{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:right}
 .ptoday .pt2 small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 12px}
+.calc button{display:flex;align-items:center;justify-content:center;padding:0;height:52px;border:0;border-radius:14px;background:var(--surface-2);color:var(--ink);font-size:22px;font-weight:600;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.calc button.op{background:var(--line);color:var(--ink)}
+.calc button[data-ck="eq"]{background:var(--accent);color:var(--bg)}
+.calc button:active{transform:scale(.96)}
+.cres{min-height:20px;margin:-4px 2px 8px;font-size:15px;color:var(--muted);text-align:right}
+@media (hover:hover) and (pointer:fine){ .calc button{height:44px;font-size:18px} }
 /* ================= P2P: навигация, сводка, ордера, стили ================= */
 /* нижняя панель с прокруткой; «+» отдельно, над панелью */
 .p2p .nav .in{display:flex;grid-template-columns:none;overflow-x:auto;gap:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:none;padding:0 4px}
@@ -1388,7 +1395,9 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
   <div class="grab"></div>
   <div class="sh-h"><h3 id="nTitle">Сумма</h3><button class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <p class="note" id="nNote" style="margin:0"></p>
-  <label class="field"><input id="nVal" type="text" inputmode="decimal" autocomplete="off"><span class="suf">₴</span></label>
+  <label class="field"><input id="nVal" type="text" inputmode="none" autocomplete="off" placeholder="0"><span class="suf">₴</span></label>
+  <div class="cres" id="nRes" aria-live="polite"></div>
+  <div class="calc" id="nCalc"><button type="button" data-ck="7">7</button><button type="button" data-ck="8">8</button><button type="button" data-ck="9">9</button><button type="button" data-ck="/" class="op">÷</button><button type="button" data-ck="4">4</button><button type="button" data-ck="5">5</button><button type="button" data-ck="6">6</button><button type="button" data-ck="*" class="op">×</button><button type="button" data-ck="1">1</button><button type="button" data-ck="2">2</button><button type="button" data-ck="3">3</button><button type="button" data-ck="-" class="op">−</button><button type="button" data-ck=",">,</button><button type="button" data-ck="0">0</button><button type="button" data-ck="back" class="op">⌫</button><button type="button" data-ck="+" class="op">+</button><button type="button" data-ck="clear" class="op">C</button><button type="button" data-ck="(" class="op">(</button><button type="button" data-ck=")" class="op">)</button><button type="button" data-ck="eq" class="op">=</button></div>
   <button class="btn" id="nSave" type="button">Сохранить</button>
 </section>
 
@@ -2976,7 +2985,7 @@ function fixTotal(dir){
   }};
   $('#nTitle').textContent = dir === 'in' ? 'Получено за месяц по банку' : 'Отправлено за месяц по банку';
   $('#nNote').textContent = 'Сейчас в приложении: ' + money(cur) + '. Впиши сумму из банка за ' + monthName(curMonth()) + ', и разница запишется корректировкой.';
-  $('#nVal').value = ''; $('#nVal').placeholder = kopIn(cur) || '0';
+  $('#nVal').value = ''; $('#nRes').textContent = ''; $('#nVal').placeholder = kopIn(cur) || '0';
   openSheet('sNum');
 }
 $('#cFixOut').addEventListener('click', function(){ fixTotal('out'); });
@@ -2986,11 +2995,44 @@ function editBal(c){
   NUM = {save:function(v){ store.patch('lcards', c.id, {bal:v, balTs:Date.now()}).catch(dbErr); toast('Баланс ' + c.bank + ' ••' + last4(c) + ': ' + money(v)); }};
   $('#nTitle').textContent = 'Баланс ' + c.bank + ' ••' + last4(c);
   $('#nNote').textContent = (cur !== null ? 'Сейчас в приложении: ' + money(cur) + '. ' : '') + 'Впиши, сколько денег на карте по банку. Дальше приход будет прибавляться, а уход вычитаться.';
-  $('#nVal').value = ''; $('#nVal').placeholder = cur !== null ? kopIn(cur) : '0';
+  $('#nVal').value = ''; $('#nRes').textContent = ''; $('#nVal').placeholder = cur !== null ? kopIn(cur) : '0';
   openSheet('sNum');
 }
 var NUM = null;
-$('#nSave').addEventListener('click', function(){ var v = parseMoney($('#nVal').value); if (isNaN(v)){ shake($('#nVal').parentNode); return; } NUM.save(v); closeSheet(); });
+/* 🧮 калькулятор в окне суммы: 15000+3200−500, (1200+800)×3 — считает и сохраняет результат */
+function calcEval(str){
+  var t = String(str || '').replace(/[\s ₴]/g, '').replace(/,/g, '.').replace(/[−–]/g, '-').replace(/×|x|х/gi, '*').replace(/÷|:/g, '/');
+  if (!t) return NaN;
+  if (!/^[0-9.+\-*/()]+$/.test(t)) return NaN;
+  var i = 0;
+  function num(){ var m = /^\d*\.?\d+|^\d+\.?/.exec(t.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); }
+  function atom(){ if (t[i] === '-'){ i++; return -atom(); } if (t[i] === '+'){ i++; return atom(); } if (t[i] === '('){ i++; var v = expr(); if (t[i] === ')') i++; return v; } return num(); }
+  function term(){ var v = atom(); while (t[i] === '*' || t[i] === '/'){ var o = t[i++], r = atom(); v = o === '*' ? v * r : v / r; } return v; }
+  function expr(){ var v = term(); while (t[i] === '+' || t[i] === '-'){ var o = t[i++], r = term(); v = o === '+' ? v + r : v - r; } return v; }
+  try { var v = expr(); if (i < t.length || !isFinite(v)) return NaN; return Math.round(v * 100); } catch(e){ return NaN; }
+}
+function calcHasOp(str){ return /\d\s*[+\-−*×x÷/:]\s*[\d(]|[()]/.test(String(str || '')); }
+function calcShow(){
+  var s = $('#nVal').value, v = calcEval(s);
+  $('#nRes').textContent = calcHasOp(s) && !isNaN(v) ? '= ' + money(v) : '';
+}
+$('#nVal').addEventListener('input', calcShow);
+$('#nCalc').addEventListener('click', function(e){
+  var b = e.target.closest('[data-ck]'); if (!b) return;
+  var k = b.getAttribute('data-ck'), el = $('#nVal'), s = el.value;
+  if (k === 'clear') s = '';
+  else if (k === 'back') s = s.slice(0, -1);
+  else if (k === 'eq'){ var v = calcEval(s); if (!isNaN(v)) s = kopIn(v) || '0'; else { shake(el.parentNode); return; } }
+  else s += ({'/':'÷', '*':'×', '-':'−'})[k] || k;
+  el.value = s; calcShow();
+  if (navigator.vibrate) try { navigator.vibrate(8); } catch(x){}
+});
+$('#nSave').addEventListener('click', function(){
+  var raw = $('#nVal').value, v = calcHasOp(raw) ? calcEval(raw) : parseMoney(raw);
+  if (isNaN(v) && /^-|^−/.test(raw.trim())) v = calcEval(raw);
+  if (isNaN(v) || (v < 0 && !(NUM && NUM.neg))){ shake($('#nVal').parentNode); toast(v < 0 ? 'Получилось меньше нуля' : 'Не понял сумму'); return; }
+  NUM.save(v); closeSheet();
+});
 $('#nVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('#nSave').click(); });
 
 /* ============ OKX: ордера с сервера ============ */
