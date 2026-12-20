@@ -4000,8 +4000,9 @@ function computeCircles(deals, opts) {
 }
 function circMode(){ return false; }   // кола убраны: профит всегда по средней цене запаса
 function sumDays(list){
-  var r = {profit:0, bU:0, bQ:0, sU:0, sQ:0, n:0, days:list.length, plus:0, minus:0, best:null, worst:null, over:0, noCost:0};
+  var r = {profit:0, forkP:0, forkN:0, forkQ:0, bU:0, bQ:0, sU:0, sQ:0, n:0, days:list.length, plus:0, minus:0, best:null, worst:null, over:0, noCost:0};
   list.forEach(function(g){
+    r.forkP += g.forkP || 0; r.forkN += g.forkN || 0; r.forkQ += g.forkQ || 0;
     r.profit += g.profit; r.bU += g.bU; r.bQ += g.bQ; r.sU += g.sU; r.sQ += g.sQ; r.n += g.n;
     if (g.sQ > 0){ if (g.profit >= 0) r.plus++; else r.minus++; }
     if (g.sQ > 0 && (!r.best || g.profit > r.best.profit)) r.best = g;
@@ -4282,13 +4283,14 @@ function vHome(){
   var usd = g.avgSell ? g.profit / g.avgSell : 0;
   h += '<section class="hero"><div><div class="lbl">Профит сегодня</div><div class="big">' + signed(g.profit) + '</div><div class="usd">' + (g.sQ ? '≈ ' + usdt(usd) : 'Продаж сегодня ещё не было') + '</div></div>' +
     '<div class="hmain">' + (dg ? goalBar(g.profit, dg, 'gd') + '<div class="hsub" style="margin-top:0">' + (g.profit >= dg ? 'Цель дня выполнена: ' + moneyS(dg) : 'Цель дня ' + moneyS(dg) + ' · осталось ' + moneyS(dg - g.profit)) + (G.day ? '' : ' (из цели месяца)') + '</div>' : '<button class="hsub" data-pact="goals" style="text-align:left;text-decoration:underline;text-underline-offset:3px;margin:0">Поставить цель на день</button>') +
+    forkLine(g) +
     (g.fee ? '<div class="hsub" style="margin-top:0">Комиссии банков сегодня −' + moneyS(g.fee) + ' (уже вычтены)</div>' : '') + (g.sQ && g.bQ && g.avgSell && g.avgBuyDay ? '<div class="hsub gapd" style="margin-top:0">Зазор дня: <b>' + price(g.avgSell - g.avgBuyDay) + ' ₴</b> — продажа ' + price(g.avgSell) + ' − покупки сегодня ' + price(g.avgBuyDay) + (g.cost !== null && Math.abs(g.cost - g.avgBuyDay) >= 0.005 ? '. Спред ниже считается от средней ' + price(g.cost) + ' (с остатком)' : '') + '</div>' : '') + '<div class="hrow3"><div><small>Спред</small><b>' + (g.spread !== null ? price(g.spread) + ' ₴' : '—') + '</b></div><div><small>Спред %</small><b>' + pct(g.spreadPct) + '</b></div><div><small>Продано</small><b>' + usdtS(g.sQ) + '</b></div><div><small>Ордеров</small><b>' + g.n + '</b></div></div></div></section>';
   h += warnHtml(daysOfMonth(m).concat(c.byDay[td] ? [] : []));
   if (circMode()) h += circlesHtml(m, true);
   // месяц
   var mf = monthFracK(m), left = daysIn(m) - +td.slice(8, 10) + 1;
   h += '<section class="card" data-pact="goals" style="cursor:pointer"><h2>' + esc(cap(monthName(m))) + '<span style="color:var(--accent);letter-spacing:0;text-transform:none;font-size:12.5px">' + (G.month ? 'Изменить цель' : 'Поставить цель') + '</span></h2>' +
-    '<div class="ghead"><b class="' + pnlCls(ms.profit) + '">' + signed(ms.profit) + '</b><span>' + (G.month ? 'из ' + moneyS(G.month) + ' · ' + pct(ms.profit / G.month, 0) : ms.days + ' ' + plural(ms.days, 'день', 'дня', 'дней') + ' с торговлей') + '</span></div>' +
+    '<div class="ghead"><b class="' + pnlCls(ms.profit) + '">' + signed(ms.profit) + '</b><span>' + (G.month ? 'из ' + moneyS(G.month) + ' · ' + pct(ms.profit / G.month, 0) : ms.days + ' ' + plural(ms.days, 'день', 'дня', 'дней') + ' с торговлей') + '</span></div>' + forkLine(ms, ';margin-bottom:8px') +
     (G.month ? goalBar(ms.profit, G.month, 'gm', mf) + '<div class="gfoot"><span>' + (ms.profit >= G.month ? 'Цель месяца выполнена' : 'Нужно в день: <b>' + moneyS(Math.max(0, G.month - ms.profit) / left) + '</b>') + '</span><span>Прогноз: <b>' + moneyS(mf > .03 ? ms.profit / mf : ms.profit) + '</b></span></div>' : '<div class="gfoot"><span>Средний спред <b>' + (ms.spread !== null ? price(ms.spread) + ' ₴' : '—') + '</b></span><span>Продано <b>' + usdtS(ms.sQ) + '</b></span></div>') +
     '</section>';
   // детали дня
@@ -4304,6 +4306,8 @@ function vHome(){
   if (todays.length) h += '<button class="btn ghost sm" data-psub="deals" style="max-width:320px">Все сделки</button>';
   return h;
 }
+/* 🍴 профит с вилок отдельной строкой: «из них вилки +X (N) · обычные +Y» */
+function forkLine(x, st){ if (!x || !x.forkN) return ''; return '<div class="hsub" style="margin-top:0' + (st || '') + '">🍴 Вилки: <b class="' + pnlCls(x.forkP) + '">' + signed(x.forkP) + '</b> · ' + x.forkN + ' ' + plural(x.forkN, 'пара', 'пары', 'пар') + ', ' + usdtS(x.forkQ) + ' · без вилок ' + signed(x.profit - x.forkP) + '</div>'; }
 function dealRow(d){
   if (!d) return '';
   var c = calc(), pr = d.s === 's' && !d.off ? c.sale[d.id] : null, pp = d.q ? d.u / d.q : 0;
@@ -4373,6 +4377,7 @@ function vStats(){
   var h = mswitch();
   h += '<div class="kpis">' +
     '<div class="kpi"><small>Профит</small><b class="' + pnlCls(ms.profit) + '">' + signed(ms.profit, true) + '</b><em>' + (ms.avgSell ? '≈ ' + usdtS(ms.profit / ms.avgSell) : '—') + '</em></div>' +
+    (ms.forkN ? '<div class="kpi"><small>🍴 Вилки</small><b class="' + pnlCls(ms.forkP) + '">' + signed(ms.forkP, true) + '</b><em>' + ms.forkN + ' ' + plural(ms.forkN, 'пара', 'пары', 'пар') + ' · без вилок ' + signed(ms.profit - ms.forkP, true) + '</em></div>' : '') +
     '<div class="kpi"><small>В среднем за день</small><b>' + (ms.plus + ms.minus ? moneyS(ms.profit / (ms.plus + ms.minus)) : '—') + '</b><em>' + (ms.plus + ms.minus) + ' ' + plural(ms.plus + ms.minus, 'день', 'дня', 'дней') + ' с продажами' + (ms.minus ? ', в минусе ' + ms.minus : '') + '</em></div>' +
     '<div class="kpi"><small>Лучший день</small><b class="pos">' + (ms.best ? signed(ms.best.profit, true) : '—') + '</b><em>' + (ms.best ? shortDate(ms.best.day) : '') + '</em></div>' +
     '<div class="kpi"><small>Худший день</small><b class="' + (ms.worst ? pnlCls(ms.worst.profit) : '') + '">' + (ms.worst ? signed(ms.worst.profit, true) : '—') + '</b><em>' + (ms.worst ? shortDate(ms.worst.day) : '') + '</em></div></div>';
@@ -5570,7 +5575,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '706064d82a', UPD_WAIT = false;
+var P2P_BUILD = 'ca5acf2f9e', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
