@@ -4265,11 +4265,20 @@ function warnHtml(list){
   if (!over.length || startBal()) return '';
   return '<div class="warn"><span><b>Продано больше, чем куплено</b> в ' + over.length + ' ' + plural(over.length, 'дне', 'днях', 'днях') + '. Похоже, до начала истории у тебя уже был остаток USDT. Укажи его, и профит этих дней станет точнее.</span><button data-pact="start">Указать остаток</button></div>';
 }
+/* 🧾 квитанции и приходы из Telegram: в лимиты уже посчитаны, а курс USDT — уточнить и превратить в сделку */
+function rateTodos(){ return (S.ops || []).filter(function(o){ return o.rateTodo && !o.dealId && !o.rateSkip; }).sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }); }
+function rateTodoHtml(){
+  var l = rateTodos(); if (!l.length) return '';
+  return '<section class="card"><h2>🧾 Без курса · ' + l.length + '</h2><p class="note" style="margin-top:0">Из Telegram: в лимиты уже посчитано. Нажми — впиши курс, и это станет сделкой в профите.</p>' + l.slice(0, 12).map(function(o){
+    var c = byId(S.cards, o.card), inn = o.dir === 'in';
+    return '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn ghost" style="flex:1;justify-content:space-between;text-align:left" data-pact="rtodo" data-op="' + esc(o.id) + '"><span>' + (inn ? '⬇️ Приход ' : '⬆️ Отправка ') + money(o.amount) + '<br><small style="opacity:.7">' + esc((c ? c.bank + ' ••' + last4(c) + ' · ' : '') + (o.note || '') + ' · ' + o.date) + '</small></span><span>' + (inn ? 'продажа' : 'покупка') + ' →</span></button><button class="btn ghost sm" data-pact="rskip" data-op="' + esc(o.id) + '" title="Это не сделка">✕</button></div>';
+  }).join('') + '</section>';
+}
 function vHome(){
   var td = kyivToday(), m = kyivMonth(), c = calc();
   var g = c.byDay[td] || emptyDay(td), G = goals(), dg = dayGoal();
   var mDays = daysOfMonth(m), ms = sumDays(mDays), rest = c.rest;
-  var h = syncCard();
+  var h = syncCard() + rateTodoHtml();
   var usd = g.avgSell ? g.profit / g.avgSell : 0;
   h += '<section class="hero"><div><div class="lbl">Профит сегодня</div><div class="big">' + signed(g.profit) + '</div><div class="usd">' + (g.sQ ? '≈ ' + usdt(usd) : 'Продаж сегодня ещё не было') + '</div></div>' +
     '<div class="hmain">' + (dg ? goalBar(g.profit, dg, 'gd') + '<div class="hsub" style="margin-top:0">' + (g.profit >= dg ? 'Цель дня выполнена: ' + moneyS(dg) : 'Цель дня ' + moneyS(dg) + ' · осталось ' + moneyS(dg - g.profit)) + (G.day ? '' : ' (из цели месяца)') + '</div>' : '<button class="hsub" data-pact="goals" style="text-align:left;text-decoration:underline;text-underline-offset:3px;margin:0">Поставить цель на день</button>') +
@@ -4539,6 +4548,7 @@ $('#dSave').addEventListener('click', function(){
   var id = DL.id || ('man' + uid()), m = kyiv(t).day.slice(0, 7);
   var p1 = store.putDeal(m, id, d);
   if (DL.m && DL.m !== m) p1 = p1.then(function(){ return store.delDeal(DL.m, id); });
+  if (DL.fromOp){ store.patch('lops', DL.fromOp, {dealId:id}).catch(dbErr); DL.fromOp = null; }
   p1.catch(dbErr); bump(); vib(12);
   toast(o ? 'Сохранено' : (DL.s === 's' ? 'Продажа' : 'Покупка') + ' ' + usdt(q) + ' добавлена'); closeSheet();
 });
@@ -4671,6 +4681,8 @@ function click(e){
   var a = t.getAttribute('data-pact');
   if (a === 'newdebt'){ openDebt(null); return true; }
   if (a === 'mcirc' || a === 'mavg'){ PS.set.mode = a === 'mcirc' ? 'circles' : 'avg'; store.setPSettings({mode:PS.set.mode}).catch(dbErr); CALC = null; toast(a === 'mcirc' ? 'Профит по колам' : 'Профит по средней цене'); rr(); return true; }
+  if (a === 'rtodo'){ var ro = byId(S.ops, t.getAttribute('data-op')); if (!ro) return true; openDeal(null); DL.s = ro.dir === 'in' ? 's' : 'b'; DL.fromOp = ro.id; DL.g = ''; $('#dU').value = inNum(ro.amount / 100, 2); $('#dQ').value = ''; $('#dP').value = ''; var rt = new Date(ro.ts || Date.now()); $('#dDate').value = ro.date || dstr(rt); $('#dTime').value = pad2(rt.getHours()) + ':' + pad2(rt.getMinutes()); $('#dN').value = (ro.note || '').slice(0, 120); syncDeal(); setTimeout(function(){ try { $('#dP').focus(); } catch(e){} }, 300); return true; }
+  if (a === 'rskip'){ var rs = t.getAttribute('data-op'); store.patch('lops', rs, {rateSkip:true}).catch(dbErr); toast('Убрал из списка — в лимитах осталось'); return true; }
   if (a === 'cclose' || a === 'copen'){ var cd = t.getAttribute('data-cday'), cl = Object.assign({}, PS.set.closed || {}); if (a === 'cclose') cl[cd] = Date.now(); else delete cl[cd]; PS.set.closed = cl; store.setPSettings({closed:cl}).catch(dbErr); CALC = null; toast(a === 'cclose' ? 'Коло закрыто: новые покупки в него не пойдут' : 'Коло снова открыто'); rr(); return true; }
   if (a === 'grpcfg'){ openGrp(); return true; }
   if (a === 'goals'){ openGoals(); return true; }
@@ -5558,7 +5570,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '361cdda063', UPD_WAIT = false;
+var P2P_BUILD = '706064d82a', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
