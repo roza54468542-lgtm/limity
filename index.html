@@ -3442,8 +3442,9 @@ function loadAds(){
   AD.loading = true; renderAds();
   var side = AD.side;
   // каждую часть показываем, как только она пришла
-  okxReq('/ads').catch(function(e){ return {err:e.message}; }).then(function(r){ AD.loading = false; AD.mine = r; renderAds(); });
-  okxReq('/book?side=' + side + (AD.uah ? '&uah=' + AD.uah : '')).catch(function(e){ return {err:e.message}; }).then(function(r){ if (side === AD.side){ AD.book = r; renderAds(); } });
+  var px = AD.ex === 'bybit' ? '/bybit' : '', ex = AD.ex;
+  okxReq(px + '/ads').catch(function(e){ return {err:e.message}; }).then(function(r){ if (ex !== AD.ex) return; AD.loading = false; AD.mine = r; renderAds(); });
+  okxReq(px + '/book?side=' + side + (AD.uah ? '&uah=' + AD.uah : '')).catch(function(e){ return {err:e.message}; }).then(function(r){ if (side === AD.side && ex === AD.ex){ AD.book = r; renderAds(); } });
 }
 function adStatusTxt(s){ s = String(s || '').toLowerCase(); return /hid|off|close/.test(s) ? 'скрыто' : 'показано'; }
 /* реклама OKX: платное объявление стоит сверху не по порядку цены */
@@ -3473,7 +3474,7 @@ function renderAds(){
       '<div class="note" style="margin:0">' + esc(a.methods || '') + (a.avail ? ' · ' + sp(NF.format(a.avail)) + ' USDT' : '') + (a.max ? ' · ' + moneyS(a.min * 100) + '–' + moneyS(a.max * 100) : '') + '</div>' +
       '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + esc(AD.draft[a.id] !== undefined ? AD.draft[a.id] : a.price.toFixed(2)) + '"' + (AD.draft[a.id] !== undefined && AD.draft[a.id] !== a.price.toFixed(2) ? ' class="draft"' : '') + '><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button></div>' +
       '<div class="row2" style="grid-template-columns:1fr"><button type="button" class="go" data-adset>Поставить цену</button></div>' +
-      (AD.side === 'sell' ? '<div class="row2"><button type="button" data-admax>Макс USDT</button><span class="note" style="margin:0;align-self:center">весь USDT с баланса в объявление</span></div>' : '') +
+      (AD.side === 'sell' && AD.ex !== 'bybit' ? '<div class="row2"><button type="button" data-admax>Макс USDT</button><span class="note" style="margin:0;align-self:center">весь USDT с баланса в объявление</span></div>' : '') +
       '<div class="row2"><button type="button" data-adtog="' + (adHidden(a) ? 1 : 0) + '">' + (adHidden(a) ? '▶️ Показать' : '⏸ Скрыть') + '</button><span class="note" style="margin:0;align-self:center">' + (top ? 'Лучшая чужая: ' + top.toFixed(2) : '') + '</span></div></div>';
   }).join('');
   var b = AD.book;
@@ -3482,7 +3483,7 @@ function renderAds(){
   else if (b.err) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Не получилось: ' + esc(b.err) + '</div>';
   else if (!b.ads.length) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Пусто.</div>';
   else $('#adBook').innerHTML = b.ads.map(function(x, i){
-    if (promo[i]) return '<div class="bkr"><span class="bn">⭐</span><span class="bp" style="color:var(--muted)">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.nick || '—') + '<small>реклама OKX, стоит сверху не по цене</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + '</span></div>';
+    if (promo[i]) return '<div class="bkr"><span class="bn">⭐</span><span class="bp" style="color:var(--muted)">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.nick || '—') + '<small>реклама биржи, стоит сверху не по цене</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + '</span></div>';
     var nPos = 0; for (var j = 0; j <= i; j++) if (!promo[j]) nPos++;
     return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
   }).join('');
@@ -3500,7 +3501,7 @@ document.addEventListener('click', function(e){
     var price = parseFloat(String(inp.value).replace(',', '.'));
     if (!(price > 10)){ shake(inp); return toast('Впиши цену, например 46.25'); }
     var btn = card.querySelector('[data-adset]'); btn.disabled = true; btn.textContent = 'Ставлю…';
-    okxReq('/adprice', {id:id, price:price}).then(function(r){
+    okxReq((AD.ex === 'bybit' ? '/bybit' : '') + '/adprice', {id:id, price:price}).then(function(r){
       vib(12); toast('✅ Цена ' + price.toFixed(2) + ' поставлена');
       if (AD.draft) delete AD.draft[id];
       // OKX пересоздаёт объявление с новым id — обновляем на месте, а список перечитываем чуть позже, когда OKX его покажет
@@ -3522,7 +3523,7 @@ document.addEventListener('click', function(e){
   }
   var tg = e.target.closest('[data-adtog]');
   if (tg){ var on = tg.getAttribute('data-adtog') === '1'; tg.disabled = true;
-    okxReq('/adstatus', {id:id, on:on}).then(function(){ vib(12); toast(on ? '🟢 Объявление показано' : '⏸ Объявление скрыто'); var mm = AD && AD.mine; if (mm) ['sell','buy'].forEach(function(sd){ (mm[sd] || []).forEach(function(x){ if (x.id === id){ x.hidden = !on; x.status = on ? 'active' : 'hidden'; } }); }); renderAds(); setTimeout(loadAds, 2500); }).catch(function(err){ toast('OKX: ' + err.message, 5000); tg.disabled = false; });
+    okxReq((AD.ex === 'bybit' ? '/bybit' : '') + '/adstatus', {id:id, on:on}).then(function(){ vib(12); toast(on ? '🟢 Объявление показано' : '⏸ Объявление скрыто'); var mm = AD && AD.mine; if (mm) ['sell','buy'].forEach(function(sd){ (mm[sd] || []).forEach(function(x){ if (x.id === id){ x.hidden = !on; x.status = on ? 'active' : 'hidden'; } }); }); renderAds(); setTimeout(loadAds, 2500); }).catch(function(err){ toast('OKX: ' + err.message, 5000); tg.disabled = false; });
   }
 });
 /* ============ клики ============ */

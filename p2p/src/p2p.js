@@ -1,7 +1,7 @@
 
 /* ================= P2P: новые экраны поверх «Лимитов» ================= */
 var EXCH = [['okx','OKX'],['bybit','Bybit'],['binance','Binance']];
-function exOn(k){ return k === 'okx' ? okxOn() : false; }   // Bybit/Binance подключим, когда будут ключи
+function exOn(k){ return k === 'okx' ? okxOn() : k === 'bybit' ? okxOn() && !!(PR.bbOn || (P2.bal && (P2.bal.bybit || P2.bal.bybitErr))) : false; }   // Bybit — если на сервере есть ключ (видно по /balances)
 function exBadge(k){ k = k || 'okx'; var n = (EXCH.filter(function(x){ return x[0] === k; })[0] || [k, k])[1]; return '<span class="exb ' + esc(k) + '"><i></i>' + esc(n) + '</span>'; }
 var KYF = null, KYC = {};
 function kyivDay(ts){
@@ -16,7 +16,7 @@ var P2 = {ex:'all', ordF:'open', bal:null, balAt:0, balBusy:false};
 function loadBalances(force){
   if (!okxOn() || P2.balBusy || (!force && Date.now() - P2.balAt < 60000)) return;
   P2.balBusy = true;
-  okxReq('/balances').then(function(j){ P2.bal = j; P2.balAt = Date.now(); }).catch(function(e){ P2.bal = {err:e.message}; P2.balAt = Date.now(); })
+  okxReq('/balances').then(function(j){ P2.bal = j; P2.balAt = Date.now(); var bb = !!(j && (j.bybit || j.bybitErr)); if (bb !== !!PR.bbOn){ PR.bbOn = bb; savePrefs(); } }).catch(function(e){ P2.bal = {err:e.message}; P2.balAt = Date.now(); })
     .then(function(){ P2.balBusy = false; if (S.view === 'home') render(); });
 }
 setInterval(function(){ if (S.view === 'home' && !document.hidden) loadBalances(); }, 30000);
@@ -45,10 +45,10 @@ function vSummary(){
   // балансы
   var B = P2.bal || {}, ok = B.okx, cardsBal = 0, hasBal = false, freeOut = 0, freeIn = 0;
   S.cards.forEach(function(c){ if (c.off) return; var b = cardBal(c); if (b !== null){ cardsBal += b; hasBal = true; } var s = stat(c); if (s.lim) freeOut += s.left; if (s.limIn) freeIn += s.leftIn; });
-  var usdtAll = ok ? ok.avail : 0;
+  var usdtAll = (ok ? ok.avail : 0) + (B.bybit ? B.bybit.avail : 0);
   h += '</div><div class="sum-grid">' +
     '<div class="sum-tile' + (ok ? '' : ' off') + '"><small>' + exBadge('okx') + ' USDT</small><b>' + (ok ? sp(NF.format(ok.avail)) : (B.okxErr ? 'ошибка' : okxOn() ? '…' : 'не подключена')) + '</b><span>' + (ok && ok.frozen ? 'в ордерах ' + sp(NF.format(ok.frozen)) : B.okxErr ? esc(B.okxErr).slice(0, 40) : 'свободно на P2P') + '</span></div>' +
-    '<div class="sum-tile off"><small>' + exBadge('bybit') + ' USDT</small><b>не подключена</b><span>добавим, когда будет ключ</span></div>' +
+    (function(){ var bb = B.bybit; if (!exOn('bybit')) return '<div class="sum-tile off"><small>' + exBadge('bybit') + ' USDT</small><b>не подключена</b><span>нет ключа</span></div>'; return '<div class="sum-tile' + (bb ? '' : ' off') + '"><small>' + exBadge('bybit') + ' USDT</small><b>' + (bb ? sp(NF.format(Math.round(bb.avail * 100) / 100)) : B.bybitErr ? 'ошибка' : '…') + '</b><span>' + (bb ? (bb.fromAds ? 'в объявлениях на продажу' : 'на финансовом счёте') : esc(B.bybitErr || '').slice(0, 40)) + '</span></div>'; })() +
     '<div class="sum-tile"><small>💳 На картах</small><b>' + (hasBal ? money(cardsBal, true) : '—') + '</b><span>' + (hasBal ? 'по последнему подсчёту' : 'сделай подсчёт') + '</span></div>' +
     '<div class="sum-tile"><small>Всего USDT</small><b>' + sp(NF.format(usdtAll)) + '</b><span>на всех биржах</span></div>' +
     '<div class="sum-tile"><small>↗️ Можно отправить</small><b>' + moneyS(freeOut) + '</b><span>остаток лимитов</span></div>' +
@@ -90,7 +90,8 @@ function vOrders(){
 /* ---------- Объявления: страница (тот же код, что был в шторке) ---------- */
 function vAdsPage(){
   if (!okxOn()) return '<section class="card"><div class="empty">Подключи биржу в настройках, и здесь появятся твои объявления и стакан.</div><button class="btn ghost sm" data-act="okx">Подключить OKX</button></section>';
-  return '<div class="chips-ex">' + EXCH.map(function(x){ var on = exOn(x[0]); return '<button type="button" aria-pressed="' + (x[0] === 'okx') + '"' + (on ? '' : ' disabled') + '>' + exBadge(x[0]) + (on ? '' : ' скоро') + '</button>'; }).join('') + '</div>' +
+  var aex = (AD && AD.ex) || PR.adEx || 'okx'; if (!exOn(aex)) aex = 'okx';
+  return '<div class="chips-ex" id="adEx">' + EXCH.map(function(x){ var on = exOn(x[0]); return '<button type="button" data-adex="' + x[0] + '" aria-pressed="' + (x[0] === aex) + '"' + (on ? '' : ' disabled') + '>' + exBadge(x[0]) + (on ? '' : ' скоро') + '</button>'; }).join('') + '</div>' +
     '<div class="seg" id="adSide" style="--n:2"><span class="ind"></span><button type="button" data-ads="sell">Продажа USDT</button><button type="button" data-ads="buy">Покупка USDT</button></div>' +
     '<p class="note" id="adWarn" style="margin:0;color:var(--warn)" hidden>Включена автоторговля: в смену она сама двигает цену и перезапишет твою. Чтобы вести цену руками, выключи её в «Автоторговле».</p>' +
     '<div class="ads2"><div class="ads-l"><div id="adCash"></div>' +
@@ -98,14 +99,22 @@ function vAdsPage(){
     '<section class="card"><h2>Стакан<span id="adCnt" class="cnt"></span></h2>' +
     '<div class="frow" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><div class="fl" style="margin:0;white-space:nowrap">Сумма, ₴</div><label class="field" style="flex:1"><input id="adQuota" type="text" inputmode="numeric" placeholder="все" value="' + (AD && AD.uah ? AD.uah : '') + '"></label><button class="btn ghost sm" id="adRef" type="button" style="width:auto;padding:0 14px">Обновить</button></div>' +
     '<div class="adbook" id="adBook"></div></section>' +
-    '<p class="note">Сверху лучшие цены для клиента: в продаже — дешевле, в покупке — дороже. ⭐ — реклама OKX, в места не считается.</p></div></div>';
+    '<p class="note">Сверху лучшие цены для клиента: в продаже — дешевле, в покупке — дороже. ⭐ — реклама биржи, в места не считается.</p></div></div>';
 }
 function enterAds(){
   AD = AD || {side:'sell', mine:null, book:null, uah:PR.bookUah !== undefined ? PR.bookUah : 4000};
+  if (!AD.ex) AD.ex = exOn(PR.adEx) ? PR.adEx : 'okx';
   var qi = document.getElementById('adQuota'); if (qi && document.activeElement !== qi) qi.value = AD.uah ? String(AD.uah) : '';
   renderAds(); loadAds();
 }
 
+document.addEventListener('click', function(e){
+  var b = e.target.closest('#adEx [data-adex]'); if (!b || b.disabled || !AD) return;
+  var k = b.getAttribute('data-adex'); if (k === AD.ex) return;
+  AD.ex = k; PR.adEx = k; savePrefs(); AD.mine = null; AD.book = null; AD.draft = {};
+  document.querySelectorAll('#adEx [data-adex]').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  renderAds(); loadAds();
+});
 /* ---------- Чаты (этап 2) ---------- */
 function vChats(){
   var open = S.orders.filter(function(o){ return o.status === 'new'; });

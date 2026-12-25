@@ -87,6 +87,7 @@ document.addEventListener('click', function(e){
 var _renderAds2 = renderAds;
 renderAds = function(){
   _renderAds2();
+  if (AD && AD.ex === 'bybit') return;   // полный редактор пока только для OKX
   document.querySelectorAll('#adMine .adc[data-adid]').forEach(function(c){
     if (c.querySelector('[data-aded]')) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ae-open'; b.setAttribute('data-aded', c.getAttribute('data-adid'));
