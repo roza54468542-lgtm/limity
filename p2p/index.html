@@ -387,21 +387,33 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .iconbtn:disabled{opacity:.3;cursor:default}
 .iconbtn svg{width:20px;height:20px}
 .adb{display:flex;flex-direction:column;gap:10px}
-.adc{background:var(--surface-2);border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;gap:10px}
+.adb{gap:8px}
+.adc{background:var(--surface-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line)}
+.adc .h .adpos{font-style:normal;font-weight:700;font-size:12px;color:var(--muted);margin-left:4px}
+.adc .h .adspr{margin-left:auto;font-size:12px;font-weight:700;color:var(--ok);font-variant-numeric:tabular-nums}.adc .h .adspr.bad{color:var(--warn)}
+.adc .admeta{margin:0;font-size:12px;line-height:1.35}
+.adc .pr input{height:38px!important;font-size:17px!important}
+.adc .pr button{height:38px!important;padding:0 9px!important;font-size:13px!important}
+.adc .pr .go{background:var(--accent)!important;color:#fff!important;min-width:44px}
+.adc .adft{display:flex;gap:6px;align-items:center}
+.adc .adft button{height:30px;padding:0 10px;border-radius:7px;background:var(--bg);font-weight:600;font-size:12.5px;color:var(--ink);border:1px solid var(--line)}
+.adc .adft span{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.adoffT{width:100%;height:34px;border-radius:8px;background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:12.5px;font-weight:600;text-align:left;padding:0 12px}
+.adc .ae-open{height:30px!important;font-size:12.5px!important;font-weight:600!important;border-width:1px!important}
 .adc .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.adc .h b{font-size:15px}.adc .h span{font-size:12.5px;color:var(--muted)}
+.adc .h b{font-size:14px}.adc .h span{font-size:12.5px;color:var(--muted)}
 .adc .pr{display:flex;gap:6px;align-items:center}
 .adc .pr input{flex:1;min-width:0;height:44px;border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font:700 20px/1 var(--f-mono,monospace);text-align:center;border:1px solid var(--line)}
 .adc .pr button,.adc .row2 button{height:44px;padding:0 10px;border-radius:var(--r-sm);background:var(--bg);font-weight:700;font-size:14px;color:var(--ink)}
 .adc .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .adc .row2 .go{background:var(--ink);color:var(--bg)}
 .adbook{display:flex;flex-direction:column}
-.adbook .bkr{display:grid;grid-template-columns:22px 62px 1fr auto;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.adbook .bkr{display:grid;grid-template-columns:20px 56px 1fr auto;gap:8px;align-items:center;padding:5px 2px;line-height:1.25;border-bottom:1px solid var(--line);font-size:13px}
 .adbook .bkr.me{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:8px}
 .adbook .bkr .bn{color:var(--muted);font-size:12px}.adbook .bkr .bp{font-weight:800;font-variant-numeric:tabular-nums}
 .adc .pr input.draft{box-shadow:inset 0 0 0 2px var(--warn)}
-.adc.adoff{box-shadow:inset 0 0 0 2px var(--danger)}.adc.adoff .pr,.adc.adoff .note{opacity:.6}.adc .h span.adst{font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}.adc .h span.adst.off{color:#fff;background:var(--danger)}
-.adbook .bkr .bw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adbook .bkr .bw small{display:block;color:var(--muted);font-size:11.5px}
+.adc.adoff{border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}.adc.adoff .pr,.adc.adoff .note{opacity:.55}.adc .h span.adst{font-weight:700;font-size:11px;padding:2px 8px;border-radius:6px;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.adc .h span.adst.off{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}.adc .h{justify-content:flex-start}.adc .h .adst{margin-left:8px}.adc .h b+.adst{margin-left:auto}
+.adbook .bkr .bw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adbook .bkr .bw small{display:block;color:var(--muted);font-size:11px}
 .adbook .bkr .bl{text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
 .seg{display:flex;background:var(--surface-2);border-radius:var(--r-md);padding:3px;position:relative}
 .view>.seg{background:var(--surface)}
@@ -3788,8 +3800,8 @@ function openAds(){
   $('#adQuota').value = AD.uah ? String(AD.uah) : '';
   openSheet('sAds'); renderAds(); loadAds();
 }
-function loadAds(){
-  AD.loading = true; renderAds();
+function loadAds(quiet){
+  AD.loading = true; if (!quiet) renderAds();
   var side = AD.side;
   // каждую часть показываем, как только она пришла
   var px = AD.ex === 'bybit' ? '/bybit' : '', ex = AD.ex;
@@ -3810,6 +3822,8 @@ function renderAds(){
   if (!AD) return;
   setSeg($('#adSide'), AD.side === 'buy' ? 1 : 0); pressSet($('#adSide'), 'data-ads', AD.side);
   var m = AD.mine || {}, mine = (m[AD.side] || []).slice().sort(function(a, b){ var ma = /mono|моно|пумб|pumb/i.test(a.methods || '') ? 0 : 1, mb = /mono|моно|пумб|pumb/i.test(b.methods || '') ? 0 : 1; return ma - mb || String(a.methods || '').localeCompare(String(b.methods || '')) || (a.min || 0) - (b.min || 0); });
+  var offN = 0; if (AD.ex === 'bybit'){ offN = mine.filter(adHidden).length; mine = AD.showOff ? mine.filter(function(a){ return !adHidden(a); }).concat(mine.filter(adHidden)) : mine.filter(function(a){ return !adHidden(a); }); }   // снятые объявления Bybit свёрнуты внизу
+  var mm0 = AD.mine || {}, mainS = typeof mainOf === 'function' ? mainOf((mm0.sell || []).filter(function(x){ return !adHidden(x); })) : null, mainB = typeof mainOf === 'function' ? mainOf((mm0.buy || []).filter(function(x){ return !adHidden(x); })) : null;
   AD.draft = AD.draft || {};
   $('#adWarn').hidden = !m.autoOn;
   var bookAds = (AD.book && AD.book.ads) || [], promo = adPromo(bookAds, AD.side);
@@ -3817,16 +3831,22 @@ function renderAds(){
   var top = others.length ? (AD.side === 'sell' ? Math.min.apply(null, others) : Math.max.apply(null, others)) : 0;
   if (AD.loading && !AD.mine) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Загружаю…</div>';
   else if (m.err || m[AD.side + 'Err']) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Не получилось: ' + esc(m.err || m[AD.side + 'Err']) + '</div>';
-  else if (!mine.length) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Своих объявлений на ' + (AD.side === 'sell' ? 'продажу' : 'покупку') + ' нет.</div>';
-  else $('#adMine').innerHTML = mine.map(function(a){
+  else if (!mine.length && !offN) $('#adMine').innerHTML = '<div class="empty" style="padding:10px">Своих объявлений на ' + (AD.side === 'sell' ? 'продажу' : 'покупку') + ' нет.</div>';
+  else $('#adMine').innerHTML = (mine.length ? '' : '<div class="empty" style="padding:10px">Активных объявлений нет.</div>') + mine.map(function(a){
     var pos = -1, rank = 0; bookAds.forEach(function(x, i){ if (promo[i]) return; rank++; if (pos < 0 && (x.id === a.id || (x.mine && Math.abs(x.price - a.price) < 0.005))) pos = rank - 1; });
-    return '<div class="adc' + (adHidden(a) ? ' adoff' : '') + '" data-adid="' + esc(a.id) + '"><div class="h"><b>' + (AD.side === 'sell' ? 'Продажа' : 'Покупка') + (pos > -1 && !adHidden(a) ? ' · №' + (pos + 1) + ' в стакане' : '') + '</b><span class="adst' + (adHidden(a) ? ' off' : '') + '">' + (adHidden(a) ? 'СКРЫТО' : '● ПОКАЗАНО') + '</span></div>' +
-      '<div class="note" style="margin:0">' + esc(a.methods || '') + (a.avail ? ' · ' + sp(NF.format(a.avail)) + ' USDT' : '') + (a.max ? ' · ' + moneyS(a.min * 100) + '–' + moneyS(a.max * 100) : '') + '</div>' +
-      '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + esc(AD.draft[a.id] !== undefined ? AD.draft[a.id] : a.price.toFixed(2)) + '"' + (AD.draft[a.id] !== undefined && AD.draft[a.id] !== a.price.toFixed(2) ? ' class="draft"' : '') + '><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button></div>' +
-      '<div class="row2" style="grid-template-columns:1fr"><button type="button" class="go" data-adset>Поставить цену</button></div>' +
-      (AD.side === 'sell' && AD.ex !== 'bybit' ? '<div class="row2"><button type="button" data-admax>Макс USDT</button><span class="note" style="margin:0;align-self:center">весь USDT с баланса в объявление</span></div>' : '') +
-      '<div class="row2"><button type="button" data-adtog="' + (adHidden(a) ? 1 : 0) + '">' + (adHidden(a) ? '▶️ Показать' : '⏸ Скрыть') + '</button><span class="note" style="margin:0;align-self:center">' + (top ? 'Лучшая чужая: ' + top.toFixed(2) : '') + '</span></div></div>';
+    var off = adHidden(a), dv = AD.draft[a.id] !== undefined ? AD.draft[a.id] : a.price.toFixed(2);
+    var spr = AD.side === 'sell' ? (mainB ? a.price - mainB.price : null) : (mainS ? mainS.price - a.price : null);
+    var gap = top ? (AD.side === 'sell' ? a.price - top : top - a.price) : null;
+    return '<div class="adc' + (off ? ' adoff' : '') + '" data-adid="' + esc(a.id) + '"><div class="h"><b>' + (AD.side === 'sell' ? 'Продажа' : 'Покупка') + (pos > -1 && !off ? ' <i class="adpos">№' + (pos + 1) + '</i>' : '') + '</b>' +
+      (spr !== null && !off ? '<span class="adspr' + (spr < 0.3 ? ' bad' : '') + '">спред ' + spr.toFixed(2) + '</span>' : '') +
+      '<span class="adst' + (off ? ' off' : '') + '">' + (off ? 'скрыто' : 'показано') + '</span></div>' +
+      '<div class="note admeta">' + esc(a.methods || '') + (a.avail ? ' · ' + sp(NF.format(a.avail)) + ' USDT' : '') + (a.max ? ' · ' + moneyS(a.min * 100) + '–' + moneyS(a.max * 100) : '') + '</div>' +
+      '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + esc(dv) + '"' + (dv !== a.price.toFixed(2) ? ' class="draft"' : '') + '><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button><button type="button" class="go" data-adset title="Поставить цену (Enter)">✓</button></div>' +
+      '<div class="adft"><button type="button" data-adtog="' + (off ? 1 : 0) + '">' + (off ? '▶ Показать' : '⏸ Скрыть') + '</button>' +
+      (AD.side === 'sell' && AD.ex !== 'bybit' ? '<button type="button" data-admax>Макс USDT</button>' : '') +
+      '<span>' + (top ? 'лучшая чужая ' + top.toFixed(2) + (gap !== null && !off ? ' · ' + (gap > 0.005 ? '+' : '') + gap.toFixed(2) : '') : '') + '</span></div></div>';
   }).join('');
+  if (AD.ex === 'bybit' && offN) $('#adMine').insertAdjacentHTML('beforeend', '<button type="button" class="adoffT" id="adOffT">' + (AD.showOff ? '▾ Свернуть снятые' : '▸ Снятые объявления · ' + offN) + '</button>');
   var b = AD.book;
   $('#adCnt').textContent = b && b.ads ? b.ads.length : '';
   if (!b) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Загружаю…</div>';
@@ -3838,19 +3858,26 @@ function renderAds(){
     return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
   }).join('');
 }
+/* ± ставит цену сама: через секунду после последнего нажатия уходит одна итоговая цена */
+var AD_TM = {};
+function adAuto(id){ clearTimeout(AD_TM[id]); AD_TM[id] = setTimeout(function(){ delete AD_TM[id]; var c = document.querySelector('#adMine [data-adid="' + id + '"]'), b = c && c.querySelector('[data-adset]'); if (b && !b.disabled) b.click(); }, 1000); }
+document.addEventListener('keydown', function(e){ var inp = e.target; if (e.key !== 'Enter' || !inp || !inp.hasAttribute || !inp.hasAttribute('data-adp')) return; e.preventDefault(); e.stopPropagation(); var c = inp.closest('[data-adid]'), b = c && c.querySelector('[data-adset]'); if (b && !b.disabled) b.click(); }, true);
+/* стакан и свои объявления обновляются сами каждые 12 секунд (если ничего не вводишь) */
+setInterval(function(){ if (!AD || S.view !== 'ads' || document.hidden || AD.loading) return; var ae = document.activeElement; if (ae && (ae.hasAttribute('data-adp') || ae.id === 'adQuota')) return; if (Object.keys(AD_TM).length || document.querySelector('#adMine [data-adset]:disabled')) return; if (!document.getElementById('adMine')) return; loadAds(true); }, 12000);
+document.addEventListener('click', function(e){ if (!e.target.closest('#adOffT') || !AD) return; AD.showOff = !AD.showOff; renderAds(); });
 document.addEventListener('click', function(e){ var b = e.target.closest('#adSide [data-ads]'); if (!b || !AD) return; AD.side = b.getAttribute('data-ads'); AD.book = null; renderAds(); loadAds(); });
 document.addEventListener('click', function(e){ if (!e.target.closest('#adRef') || !AD) return; AD.uah = parseInt(String($('#adQuota').value).replace(/\D/g, ''), 10) || 0; PR.bookUah = AD.uah; savePrefs(); AD.book = null; renderAds(); loadAds(); });
 document.addEventListener('click', function(e){
   var card = e.target.closest('#adMine [data-adid]'); if (!card) return;
   var id = card.getAttribute('data-adid'), inp = card.querySelector('[data-adp]');
   var st = e.target.closest('[data-adst]');
-  if (st){ var v = (parseFloat(String(inp.value).replace(',', '.')) || 0) + parseFloat(st.getAttribute('data-adst')); inp.value = v.toFixed(2); AD.draft = AD.draft || {}; AD.draft[id] = inp.value; inp.classList.add('draft'); return; }
+  if (st){ var v = (parseFloat(String(inp.value).replace(',', '.')) || 0) + parseFloat(st.getAttribute('data-adst')); inp.value = v.toFixed(2); AD.draft = AD.draft || {}; AD.draft[id] = inp.value; inp.classList.add('draft'); adAuto(id); return; }
   var tp = e.target.closest('[data-adtop]');
   if (tp){ inp.value = tp.getAttribute('data-adtop'); }
   if (tp || e.target.closest('[data-adset]')){
     var price = parseFloat(String(inp.value).replace(',', '.'));
     if (!(price > 10)){ shake(inp); return toast('Впиши цену, например 46.25'); }
-    var btn = card.querySelector('[data-adset]'); btn.disabled = true; btn.textContent = 'Ставлю…';
+    var btn = card.querySelector('[data-adset]'); btn.disabled = true; btn.textContent = '…';
     okxReq((AD.ex === 'bybit' ? '/bybit' : '') + '/adprice', {id:id, price:price}).then(function(r){
       vib(12); toast('✅ Цена ' + price.toFixed(2) + ' поставлена');
       if (AD.draft) delete AD.draft[id];
@@ -3859,9 +3886,9 @@ document.addEventListener('click', function(e){
       renderAds(); setTimeout(loadAds, 3000);
     })
       .catch(function(err){
-        toast(err.message, 6000); btn.disabled = false; btn.textContent = 'Поставить цену';
+        toast(err.message, 6000); btn.disabled = false; btn.textContent = '✓';
         var old = card.querySelector('.aderr'); if (old) old.remove();
-        btn.insertAdjacentHTML('afterend', '<p class="note aderr" style="color:var(--danger);margin:4px 0 0">⚠️ ' + esc(err.message) + '</p>');
+        card.querySelector('.pr').insertAdjacentHTML('afterend', '<p class="note aderr" style="color:var(--danger);margin:4px 0 0">⚠️ ' + esc(err.message) + '</p>');
       });
     return;
   }
@@ -5683,7 +5710,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '25bf945c4c', UPD_WAIT = false;
+var P2P_BUILD = '0656b6a555', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
