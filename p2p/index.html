@@ -2005,6 +2005,18 @@ function heroHtml(cards, lbl){
     '<div class="hrow3"><div><small>Использовано</small><b>' + Math.round(tp * 100) + '%</b></div><div><small>Можно ещё</small><b>' + moneyS(Math.max(0, tLim - tOut)) + '</b></div><div><small>В день до конца</small><b>' + moneyS(Math.max(0, tLim - tOut) / daysLeft) + '</b></div><div><small>На картах</small><b>' + (hasBal ? moneyS(tBal) : '—') + '</b></div></div>' +
     '<div class="legend"><span class="lg"><i style="background:' + heat(.1) + '"></i>' + g + ' свободно</span><span class="lg"><i style="background:' + heat(.65) + '"></i>' + y + ' наполовину</span><span class="lg"><i style="background:' + heat(1) + '"></i>' + r + ' почти всё</span></div></div></section>';
 }
+/* держим нажатую строку на том же месте экрана, в каком бы контейнере ни была прокрутка */
+function keepAt(sel, top0, tag){
+  var fix = function(){
+    var el = Array.prototype.find.call(document.querySelectorAll(sel), function(x){ return x.offsetParent && (!tag || x.tagName === tag); });
+    if (!el) return;
+    var d = el.getBoundingClientRect().top - top0; if (Math.abs(d) < 2) return;
+    var sp = el.parentElement;
+    while (sp && sp !== document.body){ var cs = getComputedStyle(sp); if (/(auto|scroll)/.test(cs.overflowY) && sp.scrollHeight > sp.clientHeight){ sp.scrollTop += d; return; } sp = sp.parentElement; }
+    window.scrollBy(0, d);
+  };
+  fix(); requestAnimationFrame(function(){ fix(); setTimeout(fix, 60); });
+}
 /* 🗂 несколько карт одного банка у человека (например, 3 карты Ощада) — одна строка-банк, внутри карты */
 var GRP_OPEN = {};
 function grpList(list){
@@ -2200,13 +2212,15 @@ function render(enter){
   // ничего не поменялось — не трогаем экран (раньше страница перерисовывалась на каждое обновление базы и «дёргалась»)
   if (!enter && html === v.__html && v.className.indexOf('v-' + S.view) > -1) return;
   // перерисовка без прыжка: держим высоту и место прокрутки
-  var y = window.scrollY, keep = !enter && v.__html !== undefined;
+  var y = window.scrollY, keep = !enter && v.__html !== undefined, sp = v.parentElement, spY = 0;
+  while (sp && sp !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sp).overflowY) && sp.scrollHeight > sp.clientHeight)) sp = sp.parentElement;
+  if (sp === document.body) sp = null; if (sp) spY = sp.scrollTop;
   if (keep) v.style.minHeight = v.offsetHeight + 'px';
   v.className = 'view v-' + S.view + (enter && !REDUCED ? ' enter' : '');
   v.innerHTML = html; v.__html = html;
   Array.prototype.forEach.call(v.children, function(c, i){ c.style.setProperty('--i', Math.min(i, 6)); });
   animateBars(v);
-  if (keep){ if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); requestAnimationFrame(function(){ v.style.minHeight = ''; if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }); }
+  if (keep){ var back = function(){ if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); if (sp && Math.abs(sp.scrollTop - spY) > 1) sp.scrollTop = spY; }; back(); requestAnimationFrame(function(){ v.style.minHeight = ''; back(); }); }
   if (focusQ){ var q = $('#q'); if (q){ q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} } }
   $('#topTitle').textContent = S.view === 'cards' && S.person ? S.person : TITLES[S.view];
   $('#fab').hidden = !(S.view === 'cards' || S.view === 'profit' || S.view === 'warm' || S.view === 'hist');
@@ -3843,7 +3857,7 @@ document.addEventListener('click', function(e){
   var cp = e.target.closest('[data-copy]');
   if (cp && !cp.closest('.sheet')){ e.stopPropagation(); return doCopy(cp); }
   var gp = e.target.closest('[data-grp]');
-  if (gp && !gp.closest('.sheet') && !e.target.closest('[data-copy],[data-bal]')){ var gk = gp.getAttribute('data-grp'); GRP_OPEN[gk] = !GRP_OPEN[gk]; render(); return; }
+  if (gp && !gp.closest('.sheet') && !e.target.closest('[data-copy],[data-bal]')){ var gk = gp.getAttribute('data-grp'), top0 = gp.getBoundingClientRect().top; GRP_OPEN[gk] = !GRP_OPEN[gk]; render(); keepAt('[data-grp="' + gk.replace(/"/g, '\\"') + '"]', top0, gp.tagName); return; }
   var eb = e.target.closest('[data-bal]');
   if (eb && !eb.closest('.sheet')){ var bc = byId(S.cards, eb.getAttribute('data-bal')); if (bc) editBal(bc); return; }
   var t = e.target.closest('[data-tab],[data-card],[data-op],[data-hold],[data-act],[data-sort],[data-m],[data-hd],[data-bez],[data-th],[data-sh],[data-person],[data-ord],[data-fop],[data-bres],[data-buy]');
@@ -5633,7 +5647,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = 'db0657b36f', UPD_WAIT = false;
+var P2P_BUILD = '184562c1d7', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
