@@ -1870,10 +1870,14 @@ function render(enter){
   while (sp && sp !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sp).overflowY) && sp.scrollHeight > sp.clientHeight)) sp = sp.parentElement;
   if (sp === document.body) sp = null; if (sp) spY = sp.scrollTop;
   if (keep) v.style.minHeight = v.offsetHeight + 'px';
+  // внутренняя прокрутка (таблица карт на ноуте прокручивается внутри своей рамки) — запоминаем и её
+  var inner = [];
+  if (keep) Array.prototype.forEach.call(v.querySelectorAll('*'), function(el, i){ if (el.scrollTop > 0 || el.scrollLeft > 0) inner.push({k:(el.className || el.tagName) + '#' + i, t:el.scrollTop, l:el.scrollLeft}); });
   v.className = 'view v-' + S.view + (enter && !REDUCED ? ' enter' : '');
   v.innerHTML = html; v.__html = html;
   Array.prototype.forEach.call(v.children, function(c, i){ c.style.setProperty('--i', Math.min(i, 6)); });
   animateBars(v);
+  if (keep && inner.length){ var all = v.querySelectorAll('*'); inner.forEach(function(o){ var i = +o.k.split('#').pop(), el = all[i]; if (!el || (el.className || el.tagName) + '#' + i !== o.k){ el = Array.prototype.find.call(all, function(x){ return (x.className || x.tagName) === o.k.slice(0, o.k.lastIndexOf('#')) && x.scrollHeight > x.clientHeight; }); } if (el){ el.scrollTop = o.t; el.scrollLeft = o.l; } }); }
   if (keep){ var back = function(){ if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); if (sp && Math.abs(sp.scrollTop - spY) > 1) sp.scrollTop = spY; }; back(); requestAnimationFrame(function(){ v.style.minHeight = ''; back(); }); }
   if (focusQ){ var q = $('#q'); if (q){ q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} } }
   $('#topTitle').textContent = S.view === 'cards' && S.person ? S.person : TITLES[S.view];
