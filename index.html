@@ -2784,6 +2784,18 @@ $('#nSave').addEventListener('click', function(){
   NUM.save(v); closeSheet();
 });
 $('#nVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('#nSave').click(); });
+/* ⏎ Enter в любом поле открытого окна (карта, ФОП, перевод, сделка…) = «Сохранить» */
+document.addEventListener('keydown', function(e){
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.defaultPrevented) return;
+  var el = e.target; if (!el || !el.closest) return;
+  if (el.tagName === 'TEXTAREA' || el.id === 'nVal' || el.id === 'oxIn' || el.isContentEditable) return;
+  if (!/^(INPUT|SELECT)$/.test(el.tagName)) return;
+  if (/^(button|submit|checkbox|radio|file)$/i.test(el.type || '')) return;
+  var sh = el.closest('.sheet'); if (!sh || !sh.classList.contains('on')) return;
+  var btn = Array.prototype.find.call(sh.querySelectorAll('button[id$="Save"]'), function(b){ return b.offsetParent && !b.disabled; });
+  if (!btn) return;
+  e.preventDefault(); el.blur && el.blur(); btn.click();
+});
 
 /* ============ OKX: ордера с сервера ============ */
 var DEV = (function(){ try { var d = localStorage.getItem('limity-dev'); if (!d){ d = uid(); localStorage.setItem('limity-dev', d); } return d; } catch(e){ return uid(); } })();
