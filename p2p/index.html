@@ -2316,7 +2316,16 @@ document.querySelectorAll('.sheet').forEach(function(sh){
   sh.addEventListener('touchmove', function(e){ if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 0){ sh.classList.add('drag'); sh.style.transform = 'translateY(' + dy + 'px)'; } }, {passive:true});
   sh.addEventListener('touchend', function(){ if (y0 === null) return; sh.classList.remove('drag'); if (dy > 110) closeSheet(); else sh.style.transform = ''; y0 = null; });
 });
-document.addEventListener('keydown', function(e){ if (openSh && e.key === 'Escape') closeSheet(); });
+/* Esc = «назад»: закрыть окно → выйти из карт человека → из подраздела на шаг выше */
+document.addEventListener('keydown', function(e){
+  if (e.key !== 'Escape' || e.isComposing) return;
+  if (openSh){ closeSheet(); return; }
+  var a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value){ a.blur(); return; }
+  if (S.view === 'cards' && S.person){ leavePerson(); return; }
+  var up = typeof vMore === 'function' ? {clients:'more', appeals:'more', settings:'more', hist:'more', warm:'more', auto:'more', debts:'more', fop:'more'} : {hist:'cards', settings:'cards', warm:'cards'};
+  if (up[S.view]) go(up[S.view]);
+});
 
 /* ============ перевод / квитанция ============ */
 var OP = null, OQ = [];
@@ -5663,7 +5672,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '85648a6fa1', UPD_WAIT = false;
+var P2P_BUILD = 'f554865694', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
