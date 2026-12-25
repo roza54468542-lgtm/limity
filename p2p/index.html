@@ -781,6 +781,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .calc button:active{transform:scale(.96)}
 .cres{min-height:20px;margin:-4px 2px 8px;font-size:15px;color:var(--muted);text-align:right}
 @media (hover:hover) and (pointer:fine){ .calc button{height:44px;font-size:18px} }
+.kc.gsub{margin-left:14px;border-left:3px solid var(--hc)} .tbl tr.gsub td.first{padding-left:28px} .tbl tr.grp td{font-weight:600} .kc.grp.gopen{margin-bottom:6px}
 /* ================= P2P: навигация, сводка, ордера, стили ================= */
 /* нижняя панель с прокруткой; «+» отдельно, над панелью */
 .p2p .nav .in{display:flex;grid-template-columns:none;overflow-x:auto;gap:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:none;padding:0 4px}
@@ -2004,12 +2005,49 @@ function heroHtml(cards, lbl){
     '<div class="hrow3"><div><small>Использовано</small><b>' + Math.round(tp * 100) + '%</b></div><div><small>Можно ещё</small><b>' + moneyS(Math.max(0, tLim - tOut)) + '</b></div><div><small>В день до конца</small><b>' + moneyS(Math.max(0, tLim - tOut) / daysLeft) + '</b></div><div><small>На картах</small><b>' + (hasBal ? moneyS(tBal) : '—') + '</b></div></div>' +
     '<div class="legend"><span class="lg"><i style="background:' + heat(.1) + '"></i>' + g + ' свободно</span><span class="lg"><i style="background:' + heat(.65) + '"></i>' + y + ' наполовину</span><span class="lg"><i style="background:' + heat(1) + '"></i>' + r + ' почти всё</span></div></div></section>';
 }
+/* 🗂 несколько карт одного банка у человека (например, 3 карты Ощада) — одна строка-банк, внутри карты */
+var GRP_OPEN = {};
+function grpList(list){
+  if (!S.person) return list.map(function(x){ return {x:x}; });
+  var cnt = {}, kf = function(c){ return bankKey(c.bank) + (isFop(c) ? '|fop' : ''); };
+  list.forEach(function(x){ var k = kf(x.c); cnt[k] = (cnt[k] || 0) + 1; });
+  var out = [], seen = {};
+  list.forEach(function(x){
+    var k = kf(x.c);
+    if (cnt[k] < 2) return out.push({x:x});
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push({g:k, xs:list.filter(function(y){ return kf(y.c) === k; })});
+  });
+  return out;
+}
+function grpStat(xs){
+  var bal = 0, hasB = false, out = 0, lim = 0, left = 0, sentM = 0, gotM = 0, on = xs.filter(function(x){ return !x.c.off; });
+  xs.forEach(function(x){ if (x.s.bal !== null){ bal += x.s.bal; hasB = true; } sentM += x.s.sentM; gotM += x.s.gotM; });
+  // общий лимит банка: у всех карт одинаковые «ушло» и лимит — значит считается по банку, не складываем
+  var shared = on.length > 1 && on.every(function(x){ return x.s.lim === on[0].s.lim && x.s.out === on[0].s.out; });
+  if (shared){ out = on[0].s.out; lim = on[0].s.lim; left = on[0].s.left; }
+  else on.forEach(function(x){ out += x.s.out; lim += x.s.lim; left += x.s.left; });
+  var p = lim ? out / lim : 0;
+  return {bal:hasB ? bal : null, out:out, lim:lim, left:left, p:p, sentM:sentM, gotM:gotM, n:xs.length, on:on.length, shared:shared};
+}
 function cardsBlock(list){
-  var h = '';
+  var h = '', items = grpList(list);
+  var flat = [];
+  items.forEach(function(it){ if (it.x) flat.push(it.x); else { flat.push({grp:it}); if (GRP_OPEN[it.g]) it.xs.forEach(function(x){ flat.push(Object.assign({sub:1}, x)); }); } });
   // телефон: карточки
-  h += '<div class="list">' + list.map(function(x){
+  h += '<div class="list">' + flat.map(function(x){
+    if (x.grp){
+      var gs = grpStat(x.grp.xs), c0 = x.grp.xs[0].c, gcol = heat(gs.p), op = !!GRP_OPEN[x.grp.g];
+      return '<article class="kc grp' + (op ? ' gopen' : '') + '" data-grp="' + esc(x.grp.g) + '" style="--hc:' + gcol + ';cursor:pointer">' +
+        '<div class="kc-top"><div class="kc-who">' + cardBadge(c0, 'lg') + '<span class="hn">' + gs.n + ' ' + plural(gs.n, 'карта', 'карты', 'карт') + '</span></div><div class="pct">' + (gs.lim ? pctTxt(gs.p) : '—') + ' <span style="font-size:14px;opacity:.7">' + (op ? '▲' : '▼') + '</span></div></div>' +
+        '<div class="balrow"><div class="bl"><small>Баланс на всех</small><b>' + (gs.bal !== null ? money(gs.bal, true) : '—') + '</b></div><div class="flow"><span>Пришло <span class="in">+' + moneyS(gs.gotM) + '</span></span><span>Ушло <span class="out">−' + moneyS(gs.sentM) + '</span></span></div></div>' +
+        '<div class="bar"><i data-w="' + Math.min(100, gs.p * 100).toFixed(1) + '" data-k="g' + esc(x.grp.g) + '" style="background:' + gcol + '"></i></div>' +
+        '<div class="kv2"><span>' + (gs.shared ? 'Общий лимит банка' : 'Лимит') + ': ушло <b>' + money(gs.out, true) + '</b> из ' + (gs.lim ? money(gs.lim, true) : '—') + '</span><span>Осталось <b>' + money(gs.left, true) + '</b></span></div>' +
+        '<div class="kc-foot"><span class="cnt">' + (op ? 'Нажми, чтобы свернуть' : 'Нажми, чтобы открыть карты') + '</span></div></article>';
+    }
     var c = x.c, s = x.s, col = c.off ? 'var(--muted)' : heat(s.p);
-    return '<article class="kc' + (c.off ? ' off' : '') + '" style="--hc:' + col + '">' +
+    return '<article class="kc' + (c.off ? ' off' : '') + (x.sub ? ' gsub' : '') + '" style="--hc:' + col + '">' +
       '<div class="kc-top" data-card="' + esc(c.id) + '"><div class="kc-who">' + cardBadge(c, 'lg') + (S.person ? '' : '<span class="hn">' + esc(c.holder || 'Без имени') + '</span>') + '</div><div class="pct">' + (s.lim ? pctTxt(s.p) : '—') + '</div></div>' +
       '<div class="balrow"><div class="bl"><small>Баланс</small>' + (s.bal !== null ? '<b>' + money(s.bal, true) + '</b>' : '<b class="na">не указан</b>') + '<button class="edbtn" data-bal="' + esc(c.id) + '" type="button">' + (s.bal !== null ? 'Изменить' : 'Указать') + '</button></div>' +
       '<div class="flow"><span>Пришло <span class="in">+' + moneyS(s.gotM) + '</span></span><span>Ушло <span class="out">−' + moneyS(s.sentM) + '</span></span></div></div>' +
@@ -2024,9 +2062,20 @@ function cardsBlock(list){
   var anyIn = list.some(function(x){ return x.s.limIn; });
   function th(k, t, r){ return '<th class="' + (r ? 'r' : '') + '" data-sort="' + k + '">' + t + (PR.sort === k ? '<span class="arr">' + (PR.dir > 0 ? '↑' : '↓') + '</span>' : '') + '</th>'; }
   h += '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + (S.person ? th('bank','Банк') : th('holder','Банк / владелец')) + '<th>Номер карты</th>' + th('bal','Баланс', 1) + th('out','Отправлено', 1) + th('lim','Лимит', 1) + th('pct','Исчерпано') + th('left','Остаток', 1) + (anyIn ? th('in','Получение') : '') + th('adv','Совет') + '</tr></thead><tbody>' +
-    list.map(function(x){
+    flat.map(function(x){
+      if (x.grp){
+        var gs = grpStat(x.grp.xs), c0 = x.grp.xs[0].c, gcol = heat(gs.p), op = !!GRP_OPEN[x.grp.g];
+        return '<tr class="row grp" data-grp="' + esc(x.grp.g) + '" style="--hc:' + gcol + ';cursor:pointer">' +
+          '<td class="first who">' + cardBadge(c0) + '<span style="display:block;font-size:12px;opacity:.75">' + (op ? '▲ ' : '▼ ') + gs.n + ' ' + plural(gs.n, 'карта', 'карты', 'карт') + '</span></td>' +
+          '<td><span class="sm" style="opacity:.75">' + (op ? 'Нажми, чтобы свернуть' : 'Нажми — покажу все карты') + '</span></td>' +
+          '<td class="r bcell"><b>' + (gs.bal !== null ? money(gs.bal, true) : '—') + '</b><div class="sm"><span class="in">+' + moneyS(gs.gotM) + '</span> / <span class="out">−' + moneyS(gs.sentM) + '</span></div></td>' +
+          '<td class="r num"><b>' + money(gs.out, true) + '</b>' + (gs.shared ? '<div class="sm">общий</div>' : '') + '</td>' +
+          '<td class="r num">' + (gs.lim ? money(gs.lim, true) : '—') + '</td>' +
+          '<td><div class="pcell"><div class="bar"><i data-w="' + Math.min(100, gs.p * 100).toFixed(1) + '" data-k="tg' + esc(x.grp.g) + '" style="background:' + gcol + '"></i></div><b>' + (gs.lim ? Math.round(gs.p * 100) + '%' : '—') + '</b></div></td>' +
+          '<td class="r num">' + money(gs.left, true) + '</td>' + (!anyIn ? '' : '<td></td>') + '<td></td></tr>';
+      }
       var c = x.c, s = x.s, col = c.off ? 'var(--muted)' : heat(s.p);
-      return '<tr class="row' + (c.off ? ' off' : '') + '" data-card="' + esc(c.id) + '" style="--hc:' + col + '">' +
+      return '<tr class="row' + (c.off ? ' off' : '') + (x.sub ? ' gsub' : '') + '" data-card="' + esc(c.id) + '" style="--hc:' + col + '">' +
         '<td class="first who">' + cardBadge(c) + (S.person ? '' : '<span style="display:block">' + esc(c.holder || 'Без имени') + '</span>') + '</td>' +
         '<td>' + copyBtn(c) + '</td>' +
         '<td class="r bcell"><b>' + (s.bal !== null ? money(s.bal, true) : '—') + '</b><div class="sm"><span class="in">+' + moneyS(s.gotM) + '</span> / <span class="out">−' + moneyS(s.sentM) + '</span></div></td>' +
@@ -2146,11 +2195,18 @@ function render(enter){
   if (!S.ready.c || !S.ready.o) return;
   if (S.view === 'ads' && !enter && document.getElementById('adMine')) return;
   var v = $('#view'), focusQ = document.activeElement && document.activeElement.id === 'q', pos = focusQ ? document.activeElement.selectionStart : 0;
-  v.className = 'view v-' + S.view + (enter && !REDUCED ? ' enter' : '');
-  v.innerHTML = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsCard() + vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();
+  var html = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsCard() + vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();
   if (S.view === 'ads' && okxOn()) setTimeout(enterAds, 0);
+  // ничего не поменялось — не трогаем экран (раньше страница перерисовывалась на каждое обновление базы и «дёргалась»)
+  if (!enter && html === v.__html && v.className.indexOf('v-' + S.view) > -1) return;
+  // перерисовка без прыжка: держим высоту и место прокрутки
+  var y = window.scrollY, keep = !enter && v.__html !== undefined;
+  if (keep) v.style.minHeight = v.offsetHeight + 'px';
+  v.className = 'view v-' + S.view + (enter && !REDUCED ? ' enter' : '');
+  v.innerHTML = html; v.__html = html;
   Array.prototype.forEach.call(v.children, function(c, i){ c.style.setProperty('--i', Math.min(i, 6)); });
   animateBars(v);
+  if (keep){ if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); requestAnimationFrame(function(){ v.style.minHeight = ''; if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }); }
   if (focusQ){ var q = $('#q'); if (q){ q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} } }
   $('#topTitle').textContent = S.view === 'cards' && S.person ? S.person : TITLES[S.view];
   $('#fab').hidden = !(S.view === 'cards' || S.view === 'profit' || S.view === 'warm' || S.view === 'hist');
@@ -3786,6 +3842,8 @@ document.addEventListener('click', function(e){
   if ((S.view === 'profit' || S.view === 'settings' || e.target.closest('.ptoday')) && PROF.click(e)) return;
   var cp = e.target.closest('[data-copy]');
   if (cp && !cp.closest('.sheet')){ e.stopPropagation(); return doCopy(cp); }
+  var gp = e.target.closest('[data-grp]');
+  if (gp && !gp.closest('.sheet') && !e.target.closest('[data-copy],[data-bal]')){ var gk = gp.getAttribute('data-grp'); GRP_OPEN[gk] = !GRP_OPEN[gk]; render(); return; }
   var eb = e.target.closest('[data-bal]');
   if (eb && !eb.closest('.sheet')){ var bc = byId(S.cards, eb.getAttribute('data-bal')); if (bc) editBal(bc); return; }
   var t = e.target.closest('[data-tab],[data-card],[data-op],[data-hold],[data-act],[data-sort],[data-m],[data-hd],[data-bez],[data-th],[data-sh],[data-person],[data-ord],[data-fop],[data-bres],[data-buy]');
@@ -5575,7 +5633,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = 'ca5acf2f9e', UPD_WAIT = false;
+var P2P_BUILD = 'db0657b36f', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){

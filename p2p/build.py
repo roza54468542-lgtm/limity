@@ -65,8 +65,8 @@ rep('<div class="toast" id="toast"', sheets + '<div class="toast" id="toast"')
 # --- рендер: новые экраны; «Объявления» не перерисовываем на каждое обновление базы (чтобы не стирать введённую цену) ---
 rep("  if (!S.ready.c || !S.ready.o) return;\n  var v = $('#view')",
     "  if (!S.ready.c || !S.ready.o) return;\n  if (S.view === 'ads' && !enter && document.getElementById('adMine')) return;\n  var v = $('#view')")
-rep("  v.innerHTML = S.view === 'hist' ? vHist() : S.view === 'settings' ? vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();",
-    "  v.innerHTML = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsCard() + vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();\n  if (S.view === 'ads' && okxOn()) setTimeout(enterAds, 0);")
+rep("  var html = S.view === 'hist' ? vHist() : S.view === 'settings' ? vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();",
+    "  var html = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsCard() + vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();\n  if (S.view === 'ads' && okxOn()) setTimeout(enterAds, 0);")
 rep("  $('#topSub').textContent = S.view === 'cards' && S.person ?",
     "  $('#fab').hidden = !(S.view === 'cards' || S.view === 'profit' || S.view === 'warm' || S.view === 'hist');\n  $('#topSub').textContent = S.view === 'home' ? cap(new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'})) : S.view === 'cards' && S.person ?")
 # вкладка «Ещё» подсвечивается и для её подразделов
