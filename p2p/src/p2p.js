@@ -36,18 +36,10 @@ function vSummary(){
 
   // онлайн: все биржи + по каждой
   if (okxOn()){
-    var LV = (P2.bal && P2.bal.live) || {}, exl = EXCH.filter(function(x){ return exOn(x[0]) && LV[x[0]] && typeof LV[x[0]].on === 'boolean'; });
-    var allOff = exl.length && exl.every(function(x){ return !LV[x[0]].on; }), someOff = exl.some(function(x){ return !LV[x[0]].on; });
-    var off = isOffline() || allOff;
-    h += '<section class="card"><div class="onl2' + (off ? ' off' : '') + '"><div class="st"><span class="dot"></span><div><b>' + (off ? 'Не в онлайне' : 'В онлайне') + '</b><div class="note" style="margin:0">' + (off ? (isOffline() ? 'Объявления скрыты, бот на паузе' : 'Так показывает биржа — объявления не видны клиентам') : 'Объявления ведёт ' + (tradeCfg().on ? 'автоторговля' : 'ты сам')) + '</div></div></div>' +
+    var off = isOffline();
+    h += '<section class="card"><div class="onl2' + (off ? ' off' : '') + '"><div class="st"><span class="dot"></span><div><b>' + (off ? 'Не в онлайне' : 'В онлайне') + '</b><div class="note" style="margin:0">' + (off ? 'Объявления скрыты, бот на паузе' : 'Объявления ведёт ' + (tradeCfg().on ? 'автоторговля' : 'ты сам')) + '</div></div></div>' +
       (off ? '<button class="btn sm" data-act="goonline" style="width:auto;padding:0 16px">▶️ В онлайн</button>' : '<button class="btn sm danger" data-act="gooffline" style="width:auto;padding:0 16px">⛔ Выйти</button>') + '</div>' +
-      '<div class="onl2" style="margin-top:10px"><div class="ex">' + EXCH.map(function(x){ var on = exOn(x[0]), l = LV[x[0]], t;
-        if (!on) t = 'не подключена';
-        else if (l && typeof l.on === 'boolean') t = l.on ? 'онлайн' + (l.ads ? ' · ' + l.ads + ' объявл.' : '') : (l.accept === 'stop' ? 'приём выключен' : l.online === false ? 'не в онлайне' : 'объявления скрыты');
-        else t = isOffline() ? 'скрыта' : 'онлайн?';
-        return '<button type="button" class="' + (l && l.on === false ? 'exoff' : '') + '" ' + (on ? 'data-p2go="ads"' : 'disabled') + '>' + exBadge(x[0]) + t + '</button>'; }).join('') + '</div>' +
-      (!isOffline() && someOff ? '<p class="note" style="margin:8px 0 0;color:var(--warn)">⚠️ На ' + exl.filter(function(x){ return !LV[x[0]].on; }).map(function(x){ return x[1]; }).join(' и ') + ' ты сейчас не в онлайне — статус взят с биржи' + '.</p>' + (LV.okx && LV.okx.accept === 'stop' ? '<button class="btn sm" data-act="goonline" style="margin-top:8px">▶️ Включить приём на OKX</button>' : '') : '') +
-      '</div></section>';
+      '<div class="onl2" style="margin-top:10px"><div class="ex">' + EXCH.map(function(x){ var on = exOn(x[0]); return '<button type="button" ' + (on ? 'data-p2go="ads"' : 'disabled') + '>' + exBadge(x[0]) + (on ? (off ? 'скрыта' : 'онлайн') : 'не подключена') + '</button>'; }).join('') + '</div></div></section>';
   }
 
   // балансы
@@ -99,7 +91,7 @@ function vOrders(){
 function vAdsPage(){
   if (!okxOn()) return '<section class="card"><div class="empty">Подключи биржу в настройках, и здесь появятся твои объявления и стакан.</div><button class="btn ghost sm" data-act="okx">Подключить OKX</button></section>';
   var aex = (AD && AD.ex) || PR.adEx || 'okx'; if (!exOn(aex)) aex = 'okx';
-  return '<div class="chips-ex" id="adEx">' + EXCH.map(function(x){ var on = exOn(x[0]); return '<button type="button" data-adex="' + x[0] + '" aria-pressed="' + (x[0] === aex) + '"' + (on ? '' : ' disabled') + '>' + exBadge(x[0]) + (on ? '' : ' скоро') + '</button>'; }).join('') + '</div>' +
+  return '<div class="chips-ex" id="adEx">' + EXCH.map(function(x){ var on = exOn(x[0]), lv = AD && AD.live && AD.live[x[0]], off = lv && lv.on === false; return '<button type="button" data-adex="' + x[0] + '" aria-pressed="' + (x[0] === aex) + '"' + (on ? '' : ' disabled') + (off ? ' class="exoff" title="Не в онлайне"' : '') + '>' + exBadge(x[0]) + (on ? (off ? '<span class="exst"> офлайн</span>' : '') : ' скоро') + '</button>'; }).join('') + '</div>' +
     '<div class="seg" id="adSide" style="--n:2"><span class="ind"></span><button type="button" data-ads="sell">Продажа USDT</button><button type="button" data-ads="buy">Покупка USDT</button></div>' +
     '<p class="note" id="adWarn" style="margin:0;color:var(--warn)" hidden>Включена автоторговля: в смену она сама двигает цену и перезапишет твою. Чтобы вести цену руками, выключи её в «Автоторговле».</p>' +
     '<div class="ads2"><div class="ads-l"><div id="adCash"></div>' +

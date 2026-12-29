@@ -322,4 +322,8 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
 @media (max-width:899px){ .p2p .nav .in{overflow:visible} .p2p .nav .tab{flex:1 1 0;min-width:0;padding:6px 1px;font-size:10px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .p2p .nav .tab svg{width:21px;height:21px} }
 .p2p .nav .tab .ts{display:none}
 @media (max-width:899px){ .p2p .nav .tab .tl{display:none} .p2p .nav .tab .ts{display:inline} }
-.onl2 .ex button.exoff{color:var(--danger)}
+/* биржа не в онлайне: вкладка и объявления — серые */
+#adEx button.exoff{filter:grayscale(1);opacity:.55}
+#adMine.exoffm .adc{filter:grayscale(1);opacity:.5}
+.adoffex{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--surface-2);color:var(--muted);font-size:12.5px;border:1px solid var(--line)}
+.adoffex button{margin-left:auto;height:28px;padding:0 10px;border-radius:7px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:12px;white-space:nowrap}

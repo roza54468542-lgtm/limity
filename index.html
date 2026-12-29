@@ -3502,6 +3502,7 @@ function loadAds(quiet){
   var px = AD.ex === 'bybit' ? '/bybit' : '', ex = AD.ex;
   okxReq(px + '/ads').catch(function(e){ return {err:e.message}; }).then(function(r){ if (ex !== AD.ex) return; AD.loading = false; AD.mine = r; renderAds(); });
   okxReq('/fork/state').then(function(r){ AD.fork = r; renderAds(); }).catch(function(){});
+  okxReq('/live').then(function(r){ AD.live = r; var ch = document.getElementById('adEx'); if (ch) ch.querySelectorAll('[data-adex]').forEach(function(b){ var lv = r[b.getAttribute('data-adex')], off = lv && lv.on === false; b.classList.toggle('exoff', !!off); var sp0 = b.querySelector('.exst'); if (off && !sp0) b.insertAdjacentHTML('beforeend', '<span class="exst"> офлайн</span>'); if (!off && sp0) sp0.remove(); }); renderAds(); }).catch(function(){});
   okxReq(px + '/book?side=' + side + (AD.uah ? '&uah=' + AD.uah : '')).catch(function(e){ return {err:e.message}; }).then(function(r){ if (side === AD.side && ex === AD.ex){ AD.book = r; renderAds(); } });
 }
 function adStatusTxt(s){ s = String(s || '').toLowerCase(); return /hid|off|close/.test(s) ? 'скрыто' : 'показано'; }
@@ -3543,6 +3544,9 @@ function renderAds(){
       (AD.side === 'sell' ? (isForkAd(a.id) ? '<button type="button" data-adfork="0" class="fkon">🍴 вилочное</button>' : '<button type="button" data-adfork="1" title="Сделать вилочным">🍴 В вилку</button>') : '') +
       '<span>' + (top ? 'лучшая чужая ' + top.toFixed(2) + (gap !== null && !off ? ' · ' + (gap > 0.005 ? '+' : '') + gap.toFixed(2) : '') : '') + '</span></div></div>';
   }).join('');
+  var lvx = AD.live && AD.live[AD.ex], exOff = !!(lvx && lvx.on === false) || (!lvx && typeof isOffline === 'function' && isOffline()); lvx = lvx || {};
+  $('#adMine').classList.toggle('exoffm', exOff);
+  if (exOff) $('#adMine').insertAdjacentHTML('afterbegin', '<div class="adoffex">⚪ ' + (AD.ex === 'bybit' ? 'Bybit' : 'OKX') + ': ты не в онлайне' + (lvx.accept === 'stop' ? ' (приём ордеров выключен)' : lvx.ads === 0 ? ' — все объявления скрыты' : '') + '. Клиенты не видят объявления.' + (AD.ex === 'okx' && lvx.accept === 'stop' ? '<button type="button" data-act="goonline">▶️ В онлайн</button>' : '') + '</div>');
   if (AD.side === 'sell') $('#adMine').insertAdjacentHTML('beforeend', forkPanel());
   if (AD.ex === 'bybit' && offN) $('#adMine').insertAdjacentHTML('beforeend', '<button type="button" class="adoffT" id="adOffT">' + (AD.showOff ? '▾ Свернуть снятые' : '▸ Снятые объявления · ' + offN) + '</button>');
   var b = AD.book;
