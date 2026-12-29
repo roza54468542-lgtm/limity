@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ua.p2p.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'ua.p2p.app'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    // постоянная подпись: обновления ставятся поверх старой версии без удаления
+    // постоянная подпись берётся из секретов GitHub (P2P_KEYSTORE, P2P_KEY_PASS) — ключа в репозитории нет
+    signingConfigs {
+        rel {
+            storeFile file(System.getenv('P2P_KEYSTORE_FILE') ?: '../p2p.keystore')
+            storePassword System.getenv('P2P_KEY_PASS') ?: ''
+            keyAlias 'p2p'
+            keyPassword System.getenv('P2P_KEY_PASS') ?: ''
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.rel }
+        debug { signingConfig signingConfigs.rel }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

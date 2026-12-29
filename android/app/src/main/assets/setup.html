@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Уведомления банков</title>
+<style>
+:root{--bg:#0b0d10;--s:#14171c;--s2:#1b1f26;--l:#262b33;--ink:#eef1f5;--mu:#8b93a1;--ac:#4f8cff;--ok:#2fbf71;--wa:#f0b429;--da:#ef4b4b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:18px 16px 40px}
+h1{font-size:22px;margin:4px 0 4px}.sub{color:var(--mu);margin:0 0 16px;font-size:13.5px}
+.card{background:var(--s);border:1px solid var(--l);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-left:auto}.st.ok{color:var(--ok);background:rgba(47,191,113,.12)}.st.no{color:var(--da);background:rgba(239,75,75,.12)}.st.wa{color:var(--wa);background:rgba(240,180,41,.12)}
+p{margin:6px 0;color:var(--mu);font-size:13.5px}b{color:var(--ink)}
+button{width:100%;height:44px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:600 15px system-ui;margin-top:8px}
+button.gh{background:var(--s2);color:var(--ink);border:1px solid var(--l)}
+input{width:100%;height:48px;border-radius:10px;border:1px solid var(--l);background:var(--bg);color:var(--ink);font:700 22px/1 monospace;text-align:center;letter-spacing:6px}
+.bk{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--l)}.bk:first-of-type{border-top:0}
+.bk span{flex:1}.bk small{display:block;color:var(--mu);font-size:11.5px}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--l);position:relative;flex:none}.sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--ok)}.sw.on::after{left:21px}
+.lg{font-size:12.5px;padding:8px 0;border-top:1px solid var(--l)}.lg:first-of-type{border-top:0}.lg i{color:var(--mu);font-style:normal}
+.err{color:var(--da)}
+</style></head><body>
+<h1>📱 Уведомления банков</h1>
+<p class="sub">Покупки по картам с этого телефона сами записываются в прогрев и уменьшают баланс карты. Другие уведомления телефона никуда не отправляются.</p>
+
+<div class="card" id="cPair"></div>
+<div class="card" id="cAcc"></div>
+<div class="card" id="cBat"></div>
+<div class="card" id="cBanks"></div>
+<div class="card" id="cLog"></div>
+<button class="gh" onclick="AndroidP2P.openP2P()">← Открыть P2P</button>
+
+<script>
+var $ = function(id){ return document.getElementById(id); }, ST = {};
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function ago(t){ var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : new Date(t).toLocaleDateString('ru'); }
+window.refresh = function(){
+  try { ST = JSON.parse(AndroidP2P.status()); } catch(e){ ST = {}; }
+  $('cPair').innerHTML = ST.paired
+    ? '<h2>Телефон подключён<span class="st ok">' + esc(ST.who) + '</span></h2><p>Покупки отсюда пойдут на карты владельца <b>' + esc(ST.who) + '</b>.</p><button class="gh" onclick="test()">Проверить связь</button><p id="tRes"></p><button class="gh" onclick="unpair()">Отключить этот телефон</button>'
+    : '<h2>Подключить телефон<span class="st no">не подключён</span></h2><p>Получи код в P2P на телефоне Артёма: <b>Ещё → Телефоны с банками → Код для другого телефона</b>. Если это телефон Артёма — нажми там «Подключить этот телефон».</p><input id="code" inputmode="numeric" maxlength="6" placeholder="••••••"><button onclick="claim()">Подключить</button><p id="cRes"></p>';
+  $('cAcc').innerHTML = '<h2>Доступ к уведомлениям<span class="st ' + (ST.access ? 'ok">включён' : 'no">выключен') + '</span></h2>' +
+    (ST.access ? '<p>Приложение видит уведомления. Читает только включённые ниже банки.</p>' :
+    '<p>Включи «P2P: уведомления банков» в списке.</p><p>Если переключатель серый («ограниченная настройка»): открой <b>сведения о приложении</b> → ⋮ вверху справа → <b>Разрешить ограниченные настройки</b>, и вернись сюда.</p><button onclick="AndroidP2P.openAccess()">Открыть доступ к уведомлениям</button><button class="gh" onclick="AndroidP2P.openAppInfo()">Сведения о приложении</button>');
+  $('cBat').innerHTML = '<h2>Работа в фоне<span class="st ' + (ST.battery ? 'ok">без ограничений' : 'wa">может засыпать') + '</span></h2>' +
+    (ST.battery ? '<p>Телефон не будет усыплять чтение уведомлений.</p>' : '<p>Чтобы уведомления не терялись ночью, разреши работу без экономии батареи.</p><button class="gh" onclick="AndroidP2P.askBattery()">Разрешить работу в фоне</button>');
+  var bs = ST.banks || [];
+  $('cBanks').innerHTML = '<h2>Банки на телефоне</h2>' + (bs.length ? bs.map(function(b, i){ return '<div class="bk"><span>' + esc(b.label) + '<small>' + esc(b.pkg) + '</small></span><div class="sw' + (b.on ? ' on' : '') + '" onclick="tog(' + i + ')"></div></div>'; }).join('') : '<p>Не нашёл банковских приложений.</p>') +
+    '<p>Отправляются только уведомления с суммой в гривнах.</p>';
+  var lg = ST.log || [];
+  $('cLog').innerHTML = '<h2>Последние</h2>' + (lg.length ? lg.slice(0, 15).map(function(x){ return '<div class="lg"><i>' + ago(x.t) + ' · ' + esc(x.app) + '</i><br>' + esc(x.text) + '<br><b>' + esc(x.res) + '</b></div>'; }).join('') : '<p>Пока ничего не приходило.</p>');
+};
+function tog(i){ var b = ST.banks[i]; AndroidP2P.setBank(b.pkg, !b.on); refresh(); }
+function claim(){ var c = ($('code').value || '').replace(/\D/g, ''); if (c.length !== 6) { $('cRes').innerHTML = '<span class="err">Код — 6 цифр</span>'; return; } $('cRes').textContent = 'Подключаю…'; AndroidP2P.claim(c); }
+window.__apkClaim = function(r){ if (r && r.ok){ refresh(); if (!ST.access) setTimeout(function(){ $('cAcc').scrollIntoView({behavior:'smooth'}); }, 200); } else $('cRes').innerHTML = '<span class="err">' + esc((r && r.error) || 'Не получилось') + '</span>'; };
+function test(){ $('tRes').textContent = 'Проверяю…'; AndroidP2P.test(); }
+window.__apkTest = function(r){ $('tRes').innerHTML = r && r.ok ? '✅ Связь с ботом есть' : '<span class="err">' + esc((r && r.error) || 'нет связи') + '</span>'; };
+function unpair(){ if (confirm('Отключить телефон? Уведомления перестанут записываться.')) { AndroidP2P.unpair(); refresh(); } }
+refresh();
+</script>
+</body></html>

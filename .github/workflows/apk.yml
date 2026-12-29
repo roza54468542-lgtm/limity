@@ -1,0 +1,44 @@
+name: APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Ключ подписи из секретов
+        env: { KS: '${{ secrets.P2P_KEYSTORE }}', KP: '${{ secrets.P2P_KEY_PASS }}' }
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::warning::Нет секрета P2P_KEYSTORE — собираю пробную версию без релиза"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/p2p.keystore" -storetype PKCS12 -storepass tmp-pass -keypass tmp-pass -alias p2p -keyalg RSA -keysize 2048 -validity 30 -dname "CN=tmp" >/dev/null
+            echo "P2P_KEY_PASS=tmp-pass" >> "$GITHUB_ENV"; echo "NO_RELEASE=1" >> "$GITHUB_ENV"
+          else
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/p2p.keystore"; echo "P2P_KEY_PASS=$KP" >> "$GITHUB_ENV"
+          fi
+      - name: Сборка
+        env:
+          P2P_KEYSTORE_FILE: ${{ runner.temp }}/p2p.keystore
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+      - name: Переименовать
+        run: cp android/app/build/outputs/apk/release/app-release.apk p2p.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: p2p-apk, path: p2p.apk }
+      - name: Релиз «apk» (постоянная ссылка)
+        if: env.NO_RELEASE != '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: P2P для Android
+          body: "Скачать: p2p.apk ниже. Обновление ставится поверх старой версии."
+          files: p2p.apk
+          make_latest: true
