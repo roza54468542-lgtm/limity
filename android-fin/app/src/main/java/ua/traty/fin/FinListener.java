@@ -61,18 +61,18 @@ public class FinListener extends NotificationListenerService {
     private boolean send(JSONObject j, boolean log) {
         try {
             Store.putTx(this, j.getString("id"), j.getLong("kop"), j.optString("cat", null), j.getString("date"), j.getString("note"), j.getLong("ts"), j.getString("app"));
-            if (log) Store.log(this, new JSONObject(j.toString()).put("res", "✅ записано"));
+            if (log) logRes(j, "✅ записано");
             return true;
         } catch (SecurityException e) {
-            queue(j); if (log) Store.log(this, safe(j).put("res", "⚠️ вход устарел — открой «Финансы», запишу потом"));
+            queue(j); if (log) logRes(j, "⚠️ вход устарел — открой «Финансы», запишу потом");
         } catch (Exception e) {
             String m = String.valueOf(e.getMessage());
             if (m.contains("ALREADY_EXISTS") || m.contains("409")) return true;
-            queue(j); if (log) Store.log(this, safe(j).put("res", "нет связи — запишу позже"));
+            queue(j); if (log) logRes(j, "нет связи — запишу позже");
         }
         return false;
     }
-    private static JSONObject safe(JSONObject j) { try { return new JSONObject(j.toString()); } catch (Exception e) { return new JSONObject(); } }
+    private void logRes(JSONObject j, String res) { try { Store.log(this, new JSONObject(j.toString()).put("res", res)); } catch (Exception ignored) {} }
     private synchronized void queue(JSONObject j) {
         try { JSONArray a = new JSONArray(Store.p(this).getString("queue", "[]")); a.put(j); while (a.length() > 100) a.remove(0); Store.p(this).edit().putString("queue", a.toString()).apply(); } catch (Exception ignored) {}
     }
