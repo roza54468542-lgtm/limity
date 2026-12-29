@@ -151,3 +151,58 @@ document.addEventListener('visibilitychange', function(){ if (!document.hidden) 
 window.addEventListener('focus', updCheck);
 setInterval(function(){ if (UPD_WAIT && !document.querySelector('.sheet.on')) updCheck(); }, 3000);
 setInterval(updCheck, 600000);
+
+/* ---------- 📱 Телефоны с банками: APK «P2P» читает уведомления банков и пишет покупки в прогрев ---------- */
+var APK = window.AndroidP2P || null, PH = {list:null, code:null};
+function apkSt(){ try { return APK ? JSON.parse(APK.status()) : null; } catch(e){ return null; } }
+function holders(){ var h = {}; (S.cards || []).forEach(function(c){ if (c.holder) h[c.holder] = 1; }); Object.keys(((S.set || {}).people) || {}).forEach(function(k){ h[k] = 1; }); return Object.keys(h); }
+function phonesHtml2(){
+  var st = apkSt(), L = PH.list, hs = holders(), me = (window.CFG && CFG.ownerName) || hs[0] || 'Артём';
+  var h = '<p class="note" style="margin:0">Приложение «P2P» для Android: тот же P2P, плюс читает уведомления банков. Покупки по картам сами записываются в прогрев и уменьшают баланс карты. Переводы по ордерам не трогаются.</p>';
+  h += '<a class="btn ph-dl" href="https://github.com/roza54468542-lgtm/limity/releases/download/apk/p2p.apk" target="_blank" rel="noopener">⬇️ Скачать приложение (APK)</a>';
+  if (st){
+    h += '<section class="card" style="margin:0"><h2>Этот телефон</h2>' + (st.paired ? '<p class="note" style="margin:0">Подключён: <b>' + esc(st.who) + '</b> · доступ к уведомлениям ' + (st.access ? '✅' : '❌ выключен') + '</p>' : '<p class="note" style="margin:0">Не подключён.</p>') +
+      (st.paired ? '' : '<div class="fl">Чей это телефон (чьи карты в банках)</div><div class="chips">' + hs.map(function(x){ return '<button type="button" class="chip" data-phhere="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>') +
+      '<button type="button" class="btn sm ghost" data-phsetup style="margin-top:8px">Настроить уведомления на этом телефоне</button></section>';
+  }
+  h += '<section class="card" style="margin:0"><h2>Другой телефон (Настя, папа…)</h2><p class="note" style="margin:0">Установи там APK, открой «Уведомления банков» (на экране входа или долгим нажатием на значок) и введи код.</p><div class="chips">' +
+    hs.map(function(x){ return '<button type="button" class="chip" data-phcode="' + esc(x) + '">Код для: ' + esc(x) + '</button>'; }).join('') + '</div>' +
+    (PH.code ? '<div class="ph-code"><b class="mono">' + esc(PH.code.code) + '</b><small>для «' + esc(PH.code.who) + '» · действует 30 минут, один раз</small></div>' : '') + '</section>';
+  h += '<section class="card" style="margin:0"><h2>Подключённые</h2>' + (L === null ? '<p class="note">Загружаю…</p>' : L.error ? '<p class="note">Не получилось: ' + esc(L.error) + '</p>' :
+    (L.devices.length ? L.devices.map(function(d){ return '<div class="ph-dev"><span><b>' + esc(d.who) + '</b><small>' + (d.last ? 'на связи ' + new Date(d.last).toLocaleString('ru', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'ещё не присылал') + '</small></span><button type="button" class="btn sm ghost" data-phdel="' + esc(d.id) + '">Отключить</button></div>'; }).join('') : '<p class="note" style="margin:0">Пока ни одного.</p>') +
+    (L.log && L.log.length ? '<div class="fl" style="margin-top:8px">Последние уведомления</div>' + L.log.slice(0, 10).map(function(r){ return '<div class="ph-log"><small>' + esc((r.at || '').slice(5, 16).replace('T', ' ')) + ' · ' + esc(r.who || '') + ' · ' + esc(r.app || '') + '</small>' + esc(((r.title || '') + ' ' + (r.text || '')).slice(0, 90)) + '<b>' + esc(r.res || '') + '</b></div>'; }).join('') : '')) + '</section>';
+  return h;
+}
+function phRender(){ var b = $('#phBody'); if (b) b.innerHTML = phonesHtml2(); }
+function openPhones(){ PH.list = null; openSheet('sPh'); phRender(); okxReq('/dev/list').then(function(r){ PH.list = r; phRender(); }).catch(function(e){ PH.list = {error:e.message}; phRender(); }); }
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-phhere],[data-phcode],[data-phdel],[data-phsetup]'); if (!t) return;
+  if (t.hasAttribute('data-phsetup')){ if (APK) APK.openSetup(); return; }
+  if (t.hasAttribute('data-phhere')){
+    var who = t.getAttribute('data-phhere'); t.disabled = true;
+    okxReq('/dev/new', {who:who, name:APK.model()}).then(function(r){ APK.pair(r.token, r.who, String((S.set || {}).okxUrl || '').replace(/\/+$/, '')); toast('📱 Телефон подключён: ' + r.who); vib(15); openPhones(); var st = apkSt(); if (st && !st.access) setTimeout(function(){ APK.openSetup(); }, 600); }).catch(function(err){ toast(err.message, 6000); t.disabled = false; });
+    return;
+  }
+  if (t.hasAttribute('data-phcode')){
+    okxReq('/dev/new', {who:t.getAttribute('data-phcode'), mode:'code'}).then(function(r){ PH.code = r; phRender(); copyText(r.code).then(function(){ toast('Код ' + r.code + ' скопирован'); }); }).catch(function(err){ toast(err.message, 6000); });
+    return;
+  }
+  if (t.hasAttribute('data-phdel')){
+    if (!arm(t, 'Нажми ещё раз — отключить телефон')) return;
+    okxReq('/dev/del', {id:t.getAttribute('data-phdel')}).then(function(){ toast('Телефон отключён'); openPhones(); }).catch(function(err){ toast(err.message); });
+  }
+});
+if (APK){
+  document.documentElement.classList.add('apk');
+  // «Назад» на Android: закрыть окно → выйти из раздела → на главную; на главной — свернуть приложение
+  window.__apkBack = function(){
+    if (document.querySelector('.sheet.on')){ closeSheet(); return true; }
+    if (S.view && S.view !== 'home'){ var v0 = S.view, p0 = S.person; document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); if (S.view === v0 && S.person === p0) go('home'); return true; }
+    return false;
+  };
+  window.__apkResume = function(){ if ($('#sPh') && $('#sPh').classList.contains('on')) phRender(); };
+  // экран входа: телефон помощника — только уведомления банков, без входа в P2P
+  (function(){ var lg = document.getElementById('login'); if (!lg) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.style.marginTop = '14px'; b.textContent = '📱 Это телефон помощника — подключить уведомления банков'; b.onclick = function(){ APK.openSetup(); }; (lg.querySelector('form') || lg).appendChild(b); })();
+  // новая версия APK
+  setTimeout(function(){ fetch('../android/version.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(v){ if (v && v.code > APK.versionCode()) toast('📱 Вышло обновление приложения — Ещё → Телефоны с банками → Скачать', 8000); }).catch(function(){}); }, 6000);
+}

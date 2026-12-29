@@ -133,6 +133,7 @@ function vMore(){
     it('auto', '🤖', 'Автоторговля', 'Место в стакане, суммы, смена') +
     it('clients', '👥', 'Клиенты', 'История, заметки, чёрный список') +
     it('appeals', '⚖️', 'Апелляции', 'Спорные ордера со статусом и заметками') +
+    it('phones', '📱', 'Телефоны с банками', 'Приложение для Android: покупки из уведомлений → прогрев') +
     it('settings', '⚙️', 'Настройки', 'Стиль, плотность, биржи, Telegram, карты') +
     '</div></section>';
 }
@@ -156,6 +157,7 @@ document.addEventListener('click', function(e){
   var g = t.getAttribute('data-p2go');
   if (g === 'debts'){ PROF.state.view = 'debts'; return go('profit'); }
   if (g === 'auto') return openAutoPanel();
+  if (g === 'phones') return openPhones();
   if (g === 'fop'){ var f = fops()[0]; if (f) return openFop(f); return openFopEd(null); }
   if (g) return go(g);
 });
