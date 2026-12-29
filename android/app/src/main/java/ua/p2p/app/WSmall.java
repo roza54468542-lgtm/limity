@@ -48,13 +48,13 @@ public abstract class WSmall extends AppWidgetProvider {
             int[] ids = m.getAppWidgetIds(new ComponentName(c, k));
             if (ids == null || ids.length == 0) continue;
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.wsmall);
-            String lbl, val, sub; int col = Color.parseColor("#EEF1F5");
+            String lbl, val, sub; int col = Color.parseColor("#FFFFFF");
             JSONObject day = d.optJSONObject("day");
             if (!paired) { lbl = "P2P"; val = "—"; sub = "подключи телефон в P2P"; }
             else if (k == WProfit.class) {
                 lbl = "ПРОФИТ СЕГОДНЯ";
-                if (day == null || day.isNull("profit") || !day.has("profit")) { val = "0 ₴"; sub = day != null && day.optInt("deals") > 0 ? day.optInt("deals") + " сдел. · нет пары купил/продал" : "сделок пока нет"; }
-                else { long p = day.optLong("profit"); val = money(p, true); col = Color.parseColor(p > 0 ? "#2FBF71" : p < 0 ? "#EF4B4B" : "#EEF1F5"); sub = day.optInt("deals") + " сдел." + (day.optInt("forks") > 0 ? " · 🍴 " + day.optInt("forks") : "") + " · " + time; }
+                if (day == null || day.isNull("profit") || !day.has("profit")) { val = "0 ₴"; sub = day != null && day.optInt("deals") > 0 ? day.optInt("deals") + " сдел." : "сделок нет"; }
+                else { long p = day.optLong("profit"); val = money(p, true); col = Color.parseColor(p > 0 ? "#3DDC84" : p < 0 ? "#FF6B6B" : "#FFFFFF"); sub = day.optInt("deals") + " сдел." + (day.optInt("forks") > 0 ? " · 🍴" + day.optInt("forks") : ""); }
             } else if (k == WBalance.class) {
                 lbl = "USDT";
                 double o = d.isNull("okx") ? 0 : d.optDouble("okx", 0), b = d.isNull("bybit") ? 0 : d.optDouble("bybit", 0);
@@ -64,13 +64,13 @@ public abstract class WSmall extends AppWidgetProvider {
                 int n = d.optInt("openN"); JSONArray a = d.optJSONArray("open");
                 lbl = "ОРДЕРА"; val = n == 0 ? "нет" : String.valueOf(n);
                 JSONObject f = a != null && a.length() > 0 ? a.optJSONObject(0) : null;
-                sub = f == null ? "открытых нет · " + time : ("buy".equals(f.optString("side")) ? "🛒 " : "💰 ") + money(f.optLong("fiat") / 100, false) + " — " + f.optString("todo");
+                sub = f == null ? "" : ("buy".equals(f.optString("side")) ? "🛒 " : "💰 ") + money(f.optLong("fiat") / 100, false) + " — " + f.optString("todo");
                 if (n > 0) col = Color.parseColor("#F0B429");
             } else {
                 lbl = "ОНЛАЙН";
                 String busy = Store.p(c).getString("w_busy", "");
                 val = !busy.isEmpty() ? "…" : off ? "⚪ Нет" : "🟢 Да";
-                sub = !busy.isEmpty() ? busy : off ? "нажми — выйти в онлайн" : "нажми — выйти из онлайна";
+                sub = !busy.isEmpty() ? busy : off ? "нажми — в онлайн" : "нажми — выйти";
             }
             v.setTextViewText(R.id.slbl, lbl); v.setTextViewText(R.id.sval, val); v.setTextColor(R.id.sval, col); v.setTextViewText(R.id.ssub, sub);
             v.setOnClickPendingIntent(R.id.sroot, k == WOnline.class && paired ? tog : open);
