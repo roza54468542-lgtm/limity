@@ -7,3 +7,4 @@ android/app/build/
 android/build/
 desktop/node_modules/
 desktop/dist/
+.temp_band/

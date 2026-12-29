@@ -1,0 +1,144 @@
+<template>
+  <div class="page">
+    <!-- подключение: код на экране, его вводят в P2P на телефоне -->
+    <div class="pair" if="{{mode === 'pair'}}">
+      <text class="h">P2P</text>
+      <text class="mut">Введи код в P2P на телефоне:</text>
+      <text class="code">{{code || '······'}}</text>
+      <text class="mut">Ещё → Телефоны с банками → ⌚ Браслет</text>
+      <text class="err" if="{{err}}">{{err}}</text>
+    </div>
+
+    <scroll class="sc" scroll-y="true" if="{{mode === 'data'}}">
+      <div class="card" onclick="load">
+        <text class="lab">ПРОФИТ СЕГОДНЯ</text>
+        <text class="big" style="color: {{profColor}}">{{profit}}</text>
+        <text class="sub">{{dayLine}}</text>
+        <text class="sub">{{balLine}}</text>
+      </div>
+      <div class="card" onclick="load">
+        <text class="lab">ЗАРЯД</text>
+        <div class="row" for="{{phones}}">
+          <text class="nm">{{$item.name}}</text>
+          <text class="pc" style="color: {{$item.color}}">{{$item.txt}}</text>
+        </div>
+        <text class="sub" if="{{phones.length === 0}}">Телефоны ещё не прислали заряд</text>
+      </div>
+      <text class="upd" onclick="load">{{upd}}</text>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import fetch from '@system.fetch'
+import storage from '@system.storage'
+
+const API = 'https://limity-okx.roza54468542.workers.dev'
+
+function req(path, opt) {
+  return new Promise((ok, no) => {
+    fetch.fetch({
+      url: API + path,
+      method: (opt && opt.method) || 'GET',
+      header: Object.assign({ 'Content-Type': 'application/json' }, (opt && opt.header) || {}),
+      data: opt && opt.body ? JSON.stringify(opt.body) : undefined,
+      responseType: 'json',
+      success: r => {
+        let d = r.data
+        if (typeof d === 'string') { try { d = JSON.parse(d) } catch (e) { d = {} } }
+        ok({ code: r.code, data: d || {} })
+      },
+      fail: (e, code) => no(new Error('Нет связи (' + code + ')'))
+    })
+  })
+}
+const money = n => (n < 0 ? '−' : '+') + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₴'
+let timer = null
+const two = n => (n < 10 ? '0' : '') + n
+
+export default {
+  private: {
+    mode: 'pair', code: '', err: '', tok: '', sec: '',
+    profit: '…', profColor: '#FFFFFF', dayLine: '', balLine: '', phones: [], upd: 'Загрузка…'
+  },
+  onInit() {
+    storage.get({
+      key: 'tok',
+      success: v => { if (v) { this.tok = v; this.mode = 'data'; this.load() } else this.startPair() },
+      fail: () => this.startPair()
+    })
+  },
+  onShow() { if (this.mode === 'data') this.load() },
+  onDestroy() { clearInterval(timer) },
+
+  async startPair() {
+    this.mode = 'pair'; this.err = ''; this.code = ''
+    clearInterval(timer)
+    try {
+      const r = await req('/band/new', { method: 'POST', body: {} })
+      if (!r.data.ok) { this.err = r.data.error || 'Ошибка'; return }
+      this.code = r.data.code.slice(0, 3) + ' ' + r.data.code.slice(3); this.sec = r.data.sec
+      timer = setInterval(() => this.poll(), 4000)
+    } catch (e) { this.err = e.message + ' — браслет должен быть рядом с телефоном'; setTimeout(() => this.startPair(), 15000) }
+  },
+  async poll() {
+    try {
+      const r = await req('/band/poll', { method: 'POST', body: { sec: this.sec } })
+      if (r.data.gone) return this.startPair()
+      if (r.data.token) {
+        clearInterval(timer)
+        this.tok = r.data.token
+        storage.set({ key: 'tok', value: this.tok })
+        this.mode = 'data'; this.load()
+        timer = setInterval(() => this.load(), 60000)
+      }
+    } catch (e) {}
+  },
+  async load() {
+    this.upd = 'Обновляю…'
+    try {
+      const r = await req('/dev/widget', { header: { 'x-dev-token': this.tok } })
+      if (r.code === 401) { storage.delete({ key: 'tok' }); this.tok = ''; return this.startPair() }
+      const d = r.data
+      if (!d.ok) { this.upd = d.error || 'Ошибка'; return }
+      const day = d.day || {}
+      if (day.profit === null || day.profit === undefined) { this.profit = '—'; this.profColor = '#8B93A1' }
+      else { this.profit = money(day.profit); this.profColor = day.profit >= 0 ? '#3DDC84' : '#FF6B6B' }
+      this.dayLine = (day.deals || 0) + ' сд. · оборот ' + Math.round((day.turnover || 0) / 1000) + 'к' + (day.forks ? ' · 🍴' + day.forks : '')
+      const b = []
+      if (d.okx !== null && d.okx !== undefined) b.push('OKX ' + Math.round(d.okx))
+      if (d.bybit !== null && d.bybit !== undefined) b.push('BB ' + Math.round(d.bybit))
+      this.balLine = (d.offline ? '⚪ офлайн' : '🟢 онлайн') + (b.length ? ' · ' + b.join(' · ') : '')
+      const now = Date.now()
+      this.phones = (d.phones || []).slice(0, 6).map(p => {
+        const stale = now - (p.at || 0) > 40 * 60000
+        return {
+          name: p.name, txt: (p.charging ? '⚡' : '') + p.level + '%',
+          color: stale ? '#8B93A1' : !p.charging && p.level <= 20 ? '#FF6B6B' : !p.charging && p.level <= 40 ? '#F0B429' : '#3DDC84'
+        }
+      })
+      const t = new Date(d.at || now)
+      this.upd = 'Обновлено ' + two(t.getHours()) + ':' + two(t.getMinutes()) + ' · нажми, чтобы обновить'
+      if (!timer) timer = setInterval(() => this.load(), 60000)
+    } catch (e) { this.upd = e.message }
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 100%; flex-direction: column; background-color: #000000; }
+.pair { flex-direction: column; align-items: center; justify-content: center; width: 192px; height: 100%; padding: 12px; }
+.h { font-size: 30px; color: #FFFFFF; font-weight: bold; margin-bottom: 14px; }
+.mut { font-size: 15px; color: #8B93A1; text-align: center; }
+.code { font-size: 38px; color: #3DDC84; font-weight: bold; margin: 16px 0; }
+.err { font-size: 14px; color: #FF6B6B; text-align: center; margin-top: 12px; }
+.sc { width: 192px; height: 100%; flex-direction: column; padding: 40px 8px 60px 8px; }
+.card { flex-direction: column; background-color: #16181D; border-radius: 22px; padding: 14px 14px 14px 14px; margin-bottom: 10px; }
+.lab { font-size: 12px; color: #8B93A1; margin-bottom: 4px; }
+.big { font-size: 34px; font-weight: bold; color: #FFFFFF; margin-bottom: 4px; }
+.sub { font-size: 13px; color: #A8B0BC; }
+.row { flex-direction: row; justify-content: space-between; align-items: center; padding: 5px 0; }
+.nm { font-size: 18px; color: #FFFFFF; }
+.pc { font-size: 18px; font-weight: bold; }
+.upd { font-size: 12px; color: #6B7280; text-align: center; margin-top: 4px; }
+</style>

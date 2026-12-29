@@ -1,0 +1,38 @@
+name: Band
+on:
+  push:
+    branches: [main]
+    paths: ['band/**', '.github/workflows/band.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Подпись (тот же ключ, что у P2P APK)
+        env: { KS: '${{ secrets.P2P_KEYSTORE }}', KP: '${{ secrets.P2P_KEY_PASS }}' }
+        run: |
+          mkdir -p band/sign/release
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/p2p.keystore"
+          keytool -importkeystore -srckeystore "$RUNNER_TEMP/p2p.keystore" -srcstorepass "$KP" -destkeystore "$RUNNER_TEMP/p2p.p12" -deststoretype PKCS12 -deststorepass "$KP" -noprompt >/dev/null
+          openssl pkcs12 -in "$RUNNER_TEMP/p2p.p12" -passin "pass:$KP" -nocerts -nodes -out band/sign/release/private.pem 2>/dev/null || openssl pkcs12 -legacy -in "$RUNNER_TEMP/p2p.p12" -passin "pass:$KP" -nocerts -nodes -out band/sign/release/private.pem
+          openssl pkcs12 -in "$RUNNER_TEMP/p2p.p12" -passin "pass:$KP" -clcerts -nokeys -out band/sign/release/certificate.pem 2>/dev/null || openssl pkcs12 -legacy -in "$RUNNER_TEMP/p2p.p12" -passin "pass:$KP" -clcerts -nokeys -out band/sign/release/certificate.pem
+      - name: Сборка
+        working-directory: band
+        run: |
+          npm install --no-audit --no-fund
+          npx aiot release
+          cp dist/*.release.*.rpk ../p2p-band.rpk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: band
+          name: P2P для браслета Xiaomi
+          body: "p2p-band.rpk — приложение для Xiaomi Smart Band 9. Ставится через Mi Fitness (меню отладки) или AstroBox."
+          files: p2p-band.rpk
+          make_latest: false
