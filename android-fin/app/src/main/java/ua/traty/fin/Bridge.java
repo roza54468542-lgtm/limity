@@ -30,10 +30,11 @@ final class Bridge {
             return new JSONObject().put("signed", Store.signed(a)).put("name", Store.p(a).getString("name", "")).put("email", Store.p(a).getString("email", ""))
                 .put("on", Store.on(a)).put("access", Store.access(a)).put("battery", pm != null && pm.isIgnoringBatteryOptimizations(a.getPackageName()))
                 .put("banks", Store.banks(a)).put("log", new JSONArray(Store.p(a).getString("log", "[]"))).put("queue", new JSONArray(Store.p(a).getString("queue", "[]")).length())
-                .put("version", versionCode()).toString();
+                .put("sms", Store.smsOn(a)).put("version", versionCode()).toString();
         } catch (Exception e) { return "{}"; }
     }
     @JavascriptInterface public void setOn(boolean on) { Store.p(a).edit().putBoolean("on", on).apply(); }
+    @JavascriptInterface public void setSms(boolean on) { Store.setSms(a, on); }
     @JavascriptInterface public void setBank(String pkg, boolean on) { Store.setBank(a, pkg, on); }
     @JavascriptInterface public void openSetup() { a.runOnUiThread(() -> a.startActivity(new Intent(a, SetupActivity.class))); }
     @JavascriptInterface public void openApp() { a.runOnUiThread(() -> { a.startActivity(new Intent(a, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)); if (a instanceof SetupActivity) a.finish(); }); }

@@ -46,6 +46,7 @@ window.refresh = function(){
     (ST.battery ? '<p>Телефон не будет усыплять чтение уведомлений.</p>' : '<p>Чтобы траты не терялись, разреши работу без экономии батареи.</p><button class="gh" onclick="AndroidFin.askBattery()">Разрешить работу в фоне</button>');
   var bs = ST.banks || [];
   $('cBanks').innerHTML = '<h2>Банки на телефоне</h2>' + (bs.length ? bs.map(function(b, i){ return '<div class="bk"><span>' + esc(b.label) + '<small>' + esc(b.pkg) + '</small></span><div class="sw' + (b.on ? ' on' : '') + '" onclick="tog(' + i + ')"></div></div>'; }).join('') : '<p>Не нашёл банковских приложений.</p>') +
+    '<div class="bk"><span>СМС от банков<small>ОТП, Укрсиб, Ощад и др. часто присылают операции СМС-кой</small></span><div class="sw' + (ST.sms ? ' on' : '') + '" onclick="AndroidFin.setSms(' + !ST.sms + ');refresh()"></div></div>' +
     (bs.some(function(b){ return b.pkg === 'com.google.android.apps.walletnfcrel'; }) ? '<button class="gh" onclick="onlyGpay()">Только Google Pay</button><p>Google Pay видит оплаты телефоном и онлайн через Google Pay — по всем картам. Оплату пластиковой картой не видит. Если включены и банки, одна покупка не запишется дважды.</p>' : '');
   var lg = ST.log || [];
   $('cLog').innerHTML = '<h2>Последние траты</h2>' + (lg.length ? lg.slice(0, 20).map(function(x){ return '<div class="lg"><i>' + ago(x.t) + ' · ' + esc(x.app) + '</i><br><b>' + money(x.kop || 0) + '</b> · ' + esc(x.note) + '<br>' + esc(x.res) +

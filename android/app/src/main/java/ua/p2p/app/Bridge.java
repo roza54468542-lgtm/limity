@@ -28,11 +28,12 @@ final class Bridge {
                 .put("paired", Store.paired(a)).put("who", Store.who(a)).put("access", Store.access(a))
                 .put("battery", pm != null && pm.isIgnoringBatteryOptimizations(a.getPackageName()))
                 .put("banks", Store.banks(a)).put("log", new org.json.JSONArray(Store.logJson(a)))
-                .put("version", versionCode()).put("model", model()).toString();
+                .put("sms", Store.smsOn(a)).put("version", versionCode()).put("model", model()).toString();
         } catch (Exception e) { return "{}"; }
     }
     @JavascriptInterface public void pair(String token, String who, String url) { Store.pair(a, token, who, url); }
     @JavascriptInterface public void unpair() { Store.unpair(a); }
+    @JavascriptInterface public void setSms(boolean on) { Store.setSms(a, on); }
     @JavascriptInterface public void setBank(String pkg, boolean on) { Store.setBank(a, pkg, on); }
     @JavascriptInterface public void openSetup() { a.runOnUiThread(() -> a.startActivity(new Intent(a, SetupActivity.class))); }
     @JavascriptInterface public void openP2P() { a.runOnUiThread(() -> { a.startActivity(new Intent(a, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)); if (a instanceof SetupActivity) a.finish(); }); }

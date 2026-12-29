@@ -57,6 +57,8 @@ final class Store {
         if ("0".equals(v)) return false;
         return BANK.matcher(pkg + " " + (label == null ? "" : label)).find();
     }
+    static boolean smsOn(Context c) { return p(c).getBoolean("sms", true); }
+    static void setSms(Context c, boolean on) { p(c).edit().putBoolean("sms", on).apply(); }
     static void setBank(Context c, String pkg, boolean on) { p(c).edit().putString("bank:" + pkg, on ? "1" : "0").apply(); }
     static String label(Context c, String pkg) {
         try { PackageManager pm = c.getPackageManager(); return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); } catch (Exception e) { return pkg; }

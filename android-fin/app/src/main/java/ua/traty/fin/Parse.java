@@ -16,6 +16,15 @@ final class Parse {
     private static final Pattern AMT = Pattern.compile("(?iU)([−-]?)\\s?(\\d[\\d\\s\\u00a0]{0,9}(?:[.,]\\d{1,2})?)\\s?(₴|грн\\.?|uah|hrn)|(₴|uah)\\s?([−-]?)\\s?(\\d[\\d\\s\\u00a0]{0,9}(?:[.,]\\d{1,2})?)");
     private static final Pattern MASK = Pattern.compile("(?iU)(\\*|•|·|x|х)+\\s?\\d{4}|\\b(visa|mastercard|master card|card|картка|карта|карточка)\\b");
 
+    static final Pattern DECL = Pattern.compile("(?iU)відхил|отклон|declin|не вдал|не удал|не пройш|не прош|неуспіш|неуспеш|unsuccessful|failed|скасов|отмен|cancell?ed|недостатньо|недостаточно|insufficient");
+    /** отклонённая оплата: сумма (коп) или 0 */
+    static long declined(String title, String text) {
+        String all = (title + "\n" + text);
+        if (!DECL.matcher(all).find()) return 0;
+        Matcher m = AMT.matcher(BAL.matcher(all).replaceAll(" "));
+        if (!m.find()) return 0;
+        return toKop(m.group(2) != null ? m.group(2) : m.group(6));
+    }
     static Buy parse(String title, String text, boolean gpay) {
         String all = (title + "\n" + text).trim();
         if (NOT_BUY.matcher(all).find()) return null;

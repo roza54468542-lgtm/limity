@@ -14,7 +14,10 @@ import android.text.TextUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -24,6 +27,8 @@ import java.util.regex.Pattern;
  *  Остальные уведомления телефона никуда не уходят. Сервер сам решает: покупка → прогрев, перевод — ждёт ордер. */
 public class BankListener extends NotificationListenerService {
     private static final Pattern MONEY = Pattern.compile("(?iu)\\d[\\d\\s\\u00a0.,]*\\s?(₴|грн|uah|hrn)|(₴|uah)\\s?\\d");
+    /** SMS-приложения: многие банки (ОТП, Укрсиб, Ощад) шлют операции СМС-ками — берём только СМС от банков */
+    static final Set<String> SMS = new HashSet<>(Arrays.asList("com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms", "com.android.messaging", "com.motorola.messaging", "com.miui.mms", "com.oneplus.mms", "com.huawei.message", "com.coloros.mms"));
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
     private final Map<String, Long> seen = new LinkedHashMap<String, Long>() { protected boolean removeEldestEntry(Map.Entry<String, Long> e) { return size() > 200; } };
     private BroadcastReceiver bat;
@@ -59,8 +64,11 @@ public class BankListener extends NotificationListenerService {
             if (lines != null && lines.length > 0 && TextUtils.isEmpty(big)) { StringBuilder sb = new StringBuilder(); for (CharSequence l : lines) sb.append(l).append('\n'); big = sb.toString().trim(); }
             String all = title + " " + text + " " + big + " " + sub;
             String label = Store.label(this, pkg);
-            if (!Store.bankOn(this, pkg, label)) return;
-            if (!MONEY.matcher(all).find()) return;
+            if (SMS.contains(pkg)) {   // СМС: отправитель — банк?
+                if (!Store.smsOn(this) || !Store.BANK.matcher(title).find()) return;
+                label = title;
+            } else if (!Store.bankOn(this, pkg, label)) return;
+            if (!MONEY.matcher(all).find()) { Store.log(this, label, title + " " + text, "без суммы — пропущено"); return; }
             // одно и то же уведомление Android может показать несколько раз (обновление) — шлём один раз за 15 минут
             String key = pkg + "|" + title + "|" + (TextUtils.isEmpty(big) ? text : big);
             long now = System.currentTimeMillis();

@@ -46,6 +46,7 @@ window.refresh = function(){
   var bs = ST.banks || [];
   $('cBanks').innerHTML = '<h2>Банки на телефоне</h2>' + (bs.length ? bs.map(function(b, i){ return '<div class="bk"><span>' + esc(b.label) + '<small>' + esc(b.pkg) + '</small></span><div class="sw' + (b.on ? ' on' : '') + '" onclick="tog(' + i + ')"></div></div>'; }).join('') : '<p>Не нашёл банковских приложений.</p>') +
     (bs.some(function(b){ return b.pkg === 'com.google.android.apps.walletnfcrel'; }) ? '<button class="gh" onclick="onlyGpay()">Только Google Pay</button><p>Google Pay видит оплаты телефоном (касанием) и онлайн через Google Pay — по всем картам сразу. Оплаты пластиковой картой и в приложениях банков он не видит.</p>' : '<p>Google Кошелёк не найден — установи его, если платишь телефоном.</p>') +
+    '<div class="bk"><span>СМС от банков<small>ОТП, Укрсиб, Ощад и др. часто присылают операции СМС-кой</small></span><div class="sw' + (ST.sms ? ' on' : '') + '" onclick="AndroidP2P.setSms(' + !ST.sms + ');refresh()"></div></div>' +
     '<p>Отправляются только уведомления с суммой в гривнах.</p>';
   var lg = ST.log || [];
   $('cLog').innerHTML = '<h2>Последние</h2>' + (lg.length ? lg.slice(0, 15).map(function(x){ return '<div class="lg"><i>' + ago(x.t) + ' · ' + esc(x.app) + '</i><br>' + esc(x.text) + '<br><b>' + esc(x.res) + '</b></div>'; }).join('') : '<p>Пока ничего не приходило.</p>');
