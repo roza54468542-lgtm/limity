@@ -24,4 +24,6 @@ android {
         debug { signingConfig signingConfigs.rel }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions { unitTests { includeAndroidResources = true; all { maxHeapSize = '3g'; testLogging { events 'failed'; exceptionFormat 'full'; showStandardStreams = true } } } }
 }
+dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.robolectric:robolectric:4.13' }
