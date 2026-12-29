@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"  android:layout_width="match_parent" android:layout_height="44dp" android:orientation="horizontal" android:gravity="bottom"><TextView android:id="@+id/b2" android:layout_width="match_parent" android:layout_height="36dp" android:background="@drawable/w_btn" android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="14dp" android:fontFamily="sans-serif-medium" android:text="+ Добавить трату"/></LinearLayout>

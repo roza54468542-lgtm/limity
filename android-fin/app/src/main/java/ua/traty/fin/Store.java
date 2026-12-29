@@ -36,7 +36,7 @@ final class Store {
         try {
             JSONObject j = new JSONObject(json);
             SharedPreferences.Editor e = p(c).edit();
-            if (TextUtils.isEmpty(j.optString("refresh"))) { e.remove("refresh").remove("idTok").remove("idExp"); }
+            if (TextUtils.isEmpty(j.optString("refresh"))) { e.remove("refresh").remove("idTok").remove("idExp").remove("wbase").remove("wtx").remove("wset").remove("wat"); }
             else {
                 if (!j.optString("refresh").equals(p(c).getString("refresh", ""))) e.remove("idTok").remove("idExp");
                 e.putString("refresh", j.optString("refresh")).putString("apiKey", j.optString("apiKey")).putString("project", j.optString("project"))
