@@ -6,4 +6,5 @@
     <string name="w_balance">USDT на OKX и Bybit</string>
     <string name="w_orders">Открытые ордера</string>
     <string name="w_online">Онлайн: касание — в онлайн / выйти</string>
+    <string name="w_battery">Заряд телефонов с банками</string>
 </resources>

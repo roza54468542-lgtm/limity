@@ -64,6 +64,10 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_online" />
         </receiver>
+        <receiver android:name=".WBattery" android:exported="true" android:label="P2P · Заряд">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_battery" />
+        </receiver>
         <receiver android:name=".P2PWidget" android:exported="true" android:label="P2P · Всё сразу">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

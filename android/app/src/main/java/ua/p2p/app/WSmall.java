@@ -26,7 +26,7 @@ public abstract class WSmall extends AppWidgetProvider {
         if (P2PWidget.TOGGLE.equals(i.getAction())) { Intent t = new Intent(c, P2PWidget.class).setAction(P2PWidget.TOGGLE); c.sendBroadcast(t); }
     }
 
-    static final Class<?>[] ALL = {WProfit.class, WBalance.class, WOrders.class, WOnline.class};
+    static final Class<?>[] ALL = {WProfit.class, WBalance.class, WOrders.class, WOnline.class, WBattery.class};
     static boolean any(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (Class<?> k : ALL) { int[] ids = m.getAppWidgetIds(new ComponentName(c, k)); if (ids != null && ids.length > 0) return true; }
@@ -66,6 +66,19 @@ public abstract class WSmall extends AppWidgetProvider {
                 JSONObject f = a != null && a.length() > 0 ? a.optJSONObject(0) : null;
                 sub = f == null ? "" : ("buy".equals(f.optString("side")) ? "🛒 " : "💰 ") + money(f.optLong("fiat") / 100, false) + " — " + f.optString("todo");
                 if (n > 0) col = Color.parseColor("#F0B429");
+            } else if (k == WBattery.class) {
+                lbl = "ЗАРЯД ТЕЛЕФОНОВ";
+                JSONArray ph = d.optJSONArray("phones");
+                if (ph == null || ph.length() == 0) { val = "—"; sub = "нет данных"; }
+                else {
+                    JSONObject lo = ph.optJSONObject(0);   // самый разряженный — крупно
+                    int lv = lo.optInt("level"); boolean ch = lo.optBoolean("charging");
+                    val = (ch ? "⚡" : "") + lv + "%";
+                    col = Color.parseColor(lv <= 20 && !ch ? "#FF6B6B" : lv <= 40 && !ch ? "#F0B429" : "#3DDC84");
+                    StringBuilder sb = new StringBuilder(lo.optString("name"));
+                    for (int i = 1; i < ph.length() && i < 4; i++) { JSONObject x = ph.optJSONObject(i); sb.append(" · ").append(x.optString("name")).append(" ").append(x.optBoolean("charging") ? "⚡" : "").append(x.optInt("level")).append("%"); }
+                    sub = sb.toString();
+                }
             } else {
                 lbl = "ОНЛАЙН";
                 String busy = Store.p(c).getString("w_busy", "");
