@@ -44,13 +44,13 @@ public class P2PWidget extends AppWidgetProvider {
     static JSONObject cached(Context c) { try { return new JSONObject(Store.p(c).getString("w_data", "{}")); } catch (Exception e) { return new JSONObject(); } }
 
     /** загрузить свежие данные с сервера и перерисовать (в фоне) */
-    static void refresh(Context c) { if (!has(c)) return; new Thread(() -> load(c)).start(); }
+    static void refresh(Context c) { if (!has(c) && !Band.on(c)) return; new Thread(() -> load(c)).start(); }
     private static void load(Context c) {
         try {
             if (Store.paired(c)) {
                 String r = Store.post(Store.url(c) + "/dev/widget", "{}", Store.token(c));
                 JSONObject j = new JSONObject(r);
-                if (j.optBoolean("ok")) Store.p(c).edit().putString("w_data", r).remove("w_err").apply();
+                if (j.optBoolean("ok")) { Store.p(c).edit().putString("w_data", r).remove("w_err").apply(); Band.check(c, j); }
                 else Store.p(c).edit().putString("w_err", j.optString("error", "ошибка")).apply();
             }
         } catch (SecurityException e) { Store.p(c).edit().putString("w_err", "нет доступа — подключи этот телефон в P2P").apply(); }
