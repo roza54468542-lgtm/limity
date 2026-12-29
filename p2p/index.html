@@ -1129,6 +1129,7 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
 #adMine.exoffm .adc{filter:grayscale(1);opacity:.5}
 .adoffex{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--surface-2);color:var(--muted);font-size:12.5px;border:1px solid var(--line)}
 .adoffex button{margin-left:auto;height:28px;padding:0 10px;border-radius:7px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:12px;white-space:nowrap}
+.ph-bat{padding:8px 0;border-top:1px solid var(--line)}.ph-bat:first-of-type{border-top:0}.ph-bt{display:flex;justify-content:space-between;font-size:14px}.ph-bt span{font-weight:800;font-variant-numeric:tabular-nums}.ph-bar{height:6px;border-radius:3px;background:var(--surface-2);margin:6px 0 4px;overflow:hidden}.ph-bar i{display:block;height:100%;border-radius:3px}.ph-bat small{color:var(--muted);font-size:11.5px}
 
 </style>
 </head>
@@ -4937,7 +4938,7 @@ function onData(c, list){
   if (c === 'set'){ S.set = list || {}; if (S.ready.c && S.ready.o && !(document.activeElement && document.activeElement.type === 'color')) queueRender(); setTimeout(processOrders, 0); return; }
   if (c === 'orders'){ S.orders = (list || []).filter(function(o){ return o && o.orderId; }); queueRender(); setTimeout(processOrders, 0); return; }
   if (c === 'pdeals' || c === 'pset'){ PROF.onData(c, list); return; }
-  if (c === 'phones'){ S.phones = list || []; if (S.view === 'warm' && S.ready.c && S.ready.o) queueRender(); return; }
+  if (c === 'phones'){ S.phones = list || []; try { var sp = document.getElementById('sPh'); if (sp && sp.classList.contains('on') && typeof phRender === 'function') phRender(); } catch(x){} if (S.view === 'warm' && S.ready.c && S.ready.o) queueRender(); return; }
   if (c === 'ibmap'){ S.ibmap = list || {}; return; }
   if (c === 'newcards'){ importNewCards(); return; }
   if (c === 'debts'){ S.debts = list || {}; queueRender(); return; }
@@ -5817,7 +5818,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '7b6c552f2e', UPD_WAIT = false;
+var P2P_BUILD = '9a094668aa', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5837,7 +5838,13 @@ function apkSt(){ try { return APK ? JSON.parse(APK.status()) : null; } catch(e)
 function phHolders(){ var h = {}; (S.cards || []).forEach(function(c){ if (c.holder) h[c.holder] = 1; }); Object.keys(((S.set || {}).people) || {}).forEach(function(k){ h[k] = 1; }); return Object.keys(h); }
 function phonesHtml2(){
   var st = apkSt(), L = PH.list, hs = phHolders(), me = (window.CFG && CFG.ownerName) || hs[0] || 'Артём';
-  var h = '<p class="note" style="margin:0">Приложение «P2P» для Android: тот же P2P, плюс читает уведомления банков. Покупки по картам сами записываются в прогрев и уменьшают баланс карты. Переводы по ордерам не трогаются.</p>';
+  var ph = (S.phones || []).filter(function(x){ return x && typeof x.level === 'number'; }).sort(function(a, b){ return a.level - b.level; });
+  var bat = '<section class="card" style="margin:0"><h2>🔋 Заряд телефонов</h2>' + (ph.length ? ph.map(function(x){
+    var stale = Date.now() - (x.at || 0) > 40 * 60000, low = x.level <= 20 && !x.charging, col = stale ? 'var(--muted)' : low ? 'var(--danger)' : x.level <= 40 && !x.charging ? 'var(--warn)' : 'var(--ok)';
+    var ago = x.at ? Math.round((Date.now() - x.at) / 60000) : null;
+    return '<div class="ph-bat"><div class="ph-bt"><b>' + esc(x.name || x.id) + '</b><span style="color:' + col + '">' + (x.charging ? '⚡ ' : '') + x.level + '%</span></div><div class="ph-bar"><i style="width:' + Math.max(3, x.level) + '%;background:' + col + '"></i></div><small>' + (stale ? 'нет связи · ' : '') + (ago === null ? '' : ago < 1 ? 'только что' : ago < 60 ? ago + ' мин назад' : Math.round(ago / 60) + ' ч назад') + (x.charging ? ' · заряжается' : low ? ' · поставь на зарядку' : '') + '</small></div>';
+  }).join('') : '<p class="note" style="margin:0">Пока ни один телефон не прислал заряд. Он приходит сам с телефонов, где стоит P2P.</p>') + '</section>';
+  var h = bat + '<p class="note" style="margin:0">Приложение «P2P» для Android: тот же P2P, плюс читает уведомления банков. Покупки по картам сами записываются в прогрев и уменьшают баланс карты. Переводы по ордерам не трогаются.</p>';
   h += '<a class="btn ph-dl" href="https://github.com/roza54468542-lgtm/limity/releases/download/apk/p2p.apk" target="_blank" rel="noopener">⬇️ Скачать приложение (APK)</a>';
   if (st){
     h += '<section class="card" style="margin:0"><h2>Этот телефон</h2>' + (st.paired ? '<p class="note" style="margin:0">Подключён: <b>' + esc(st.who) + '</b> · доступ к уведомлениям ' + (st.access ? '✅' : '❌ выключен') + '</p>' : '<p class="note" style="margin:0">Не подключён.</p>') +

@@ -158,7 +158,13 @@ function apkSt(){ try { return APK ? JSON.parse(APK.status()) : null; } catch(e)
 function phHolders(){ var h = {}; (S.cards || []).forEach(function(c){ if (c.holder) h[c.holder] = 1; }); Object.keys(((S.set || {}).people) || {}).forEach(function(k){ h[k] = 1; }); return Object.keys(h); }
 function phonesHtml2(){
   var st = apkSt(), L = PH.list, hs = phHolders(), me = (window.CFG && CFG.ownerName) || hs[0] || 'Артём';
-  var h = '<p class="note" style="margin:0">Приложение «P2P» для Android: тот же P2P, плюс читает уведомления банков. Покупки по картам сами записываются в прогрев и уменьшают баланс карты. Переводы по ордерам не трогаются.</p>';
+  var ph = (S.phones || []).filter(function(x){ return x && typeof x.level === 'number'; }).sort(function(a, b){ return a.level - b.level; });
+  var bat = '<section class="card" style="margin:0"><h2>🔋 Заряд телефонов</h2>' + (ph.length ? ph.map(function(x){
+    var stale = Date.now() - (x.at || 0) > 40 * 60000, low = x.level <= 20 && !x.charging, col = stale ? 'var(--muted)' : low ? 'var(--danger)' : x.level <= 40 && !x.charging ? 'var(--warn)' : 'var(--ok)';
+    var ago = x.at ? Math.round((Date.now() - x.at) / 60000) : null;
+    return '<div class="ph-bat"><div class="ph-bt"><b>' + esc(x.name || x.id) + '</b><span style="color:' + col + '">' + (x.charging ? '⚡ ' : '') + x.level + '%</span></div><div class="ph-bar"><i style="width:' + Math.max(3, x.level) + '%;background:' + col + '"></i></div><small>' + (stale ? 'нет связи · ' : '') + (ago === null ? '' : ago < 1 ? 'только что' : ago < 60 ? ago + ' мин назад' : Math.round(ago / 60) + ' ч назад') + (x.charging ? ' · заряжается' : low ? ' · поставь на зарядку' : '') + '</small></div>';
+  }).join('') : '<p class="note" style="margin:0">Пока ни один телефон не прислал заряд. Он приходит сам с телефонов, где стоит P2P.</p>') + '</section>';
+  var h = bat + '<p class="note" style="margin:0">Приложение «P2P» для Android: тот же P2P, плюс читает уведомления банков. Покупки по картам сами записываются в прогрев и уменьшают баланс карты. Переводы по ордерам не трогаются.</p>';
   h += '<a class="btn ph-dl" href="https://github.com/roza54468542-lgtm/limity/releases/download/apk/p2p.apk" target="_blank" rel="noopener">⬇️ Скачать приложение (APK)</a>';
   if (st){
     h += '<section class="card" style="margin:0"><h2>Этот телефон</h2>' + (st.paired ? '<p class="note" style="margin:0">Подключён: <b>' + esc(st.who) + '</b> · доступ к уведомлениям ' + (st.access ? '✅' : '❌ выключен') + '</p>' : '<p class="note" style="margin:0">Не подключён.</p>') +

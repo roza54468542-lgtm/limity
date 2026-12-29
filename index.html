@@ -4563,7 +4563,7 @@ function onData(c, list){
   if (c === 'set'){ S.set = list || {}; if (S.ready.c && S.ready.o && !(document.activeElement && document.activeElement.type === 'color')) queueRender(); setTimeout(processOrders, 0); return; }
   if (c === 'orders'){ S.orders = (list || []).filter(function(o){ return o && o.orderId; }); queueRender(); setTimeout(processOrders, 0); return; }
   if (c === 'pdeals' || c === 'pset'){ PROF.onData(c, list); return; }
-  if (c === 'phones'){ S.phones = list || []; if (S.view === 'warm' && S.ready.c && S.ready.o) queueRender(); return; }
+  if (c === 'phones'){ S.phones = list || []; try { var sp = document.getElementById('sPh'); if (sp && sp.classList.contains('on') && typeof phRender === 'function') phRender(); } catch(x){} if (S.view === 'warm' && S.ready.c && S.ready.o) queueRender(); return; }
   if (c === 'ibmap'){ S.ibmap = list || {}; return; }
   if (c === 'newcards'){ importNewCards(); return; }
   if (c === 'debts'){ S.debts = list || {}; queueRender(); return; }
