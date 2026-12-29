@@ -1,0 +1,31 @@
+name: P2P для Windows
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Сборка установщика
+        working-directory: desktop
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist
+      - uses: actions/upload-artifact@v4
+        with: { name: p2p-windows, path: desktop/dist/P2P-Setup.exe }
+      - name: Релиз «p2p-windows» (постоянная ссылка)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: p2p-windows
+          name: P2P для Windows
+          body: "Скачать: P2P-Setup.exe ниже. Установка в один клик, обновлять не нужно — приложение внутри обновляется само."
+          files: desktop/dist/P2P-Setup.exe
+          make_latest: false

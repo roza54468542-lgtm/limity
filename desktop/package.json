@@ -1,0 +1,19 @@
+{
+  "name": "p2p-desktop",
+  "productName": "P2P",
+  "version": "1.0.0",
+  "description": "P2P — программа для Windows",
+  "main": "main.js",
+  "author": "Artyom",
+  "license": "UNLICENSED",
+  "scripts": { "dist": "electron-builder --win nsis --publish never" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "ua.p2p.desktop",
+    "productName": "P2P",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "build/icon.png"],
+    "win": { "target": "nsis", "icon": "build/icon.ico", "artifactName": "P2P-Setup.exe" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "P2P", "runAfterFinish": true }
+  }
+}

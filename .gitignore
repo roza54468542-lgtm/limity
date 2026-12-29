@@ -5,3 +5,5 @@ android-fin/build/
 android/.gradle/
 android/app/build/
 android/build/
+desktop/node_modules/
+desktop/dist/
