@@ -27,7 +27,7 @@ ICON = lambda d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 TABS = [
     ('home', 'Главная', '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>'),
     ('orders', 'Ордера', '<path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 0 1 2-2z"/><path d="M9 9h6M9 13h4"/>'),
-    ('ads', 'Объявления', '<path d="M4 18V9M10 18V5M16 18v-7M22 18H2"/>'),
+    ('ads', '<span class="tl">Объявления</span><span class="ts">Объявл.</span>', '<path d="M4 18V9M10 18V5M16 18v-7M22 18H2"/>'),
     ('cards', 'Карты', '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>'),
     ('profit', 'Профит', '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
     ('chats', 'Чаты', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),

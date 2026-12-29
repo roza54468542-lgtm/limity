@@ -140,7 +140,8 @@ function vMore(){
 
 /* ---------- настройки P2P: стиль и плотность ---------- */
 function p2pSettingsCard(){
-  return '<section class="card"><h2>P2P</h2>' +
+  return '<section class="card"><div class="more"><button type="button" data-p2go="phones"><span class="ic">📱</span><span><b>Телефоны с банками</b><small>Приложение для Android: покупки из уведомлений → прогрев</small></span></button></div></section>' +
+    '<section class="card"><h2>P2P</h2>' +
     '<button class="togrow" type="button" data-p2dense><span>Плотный режим<span class="cnt" style="display:block;font-weight:500;margin-top:2px">Меньше отступов, больше цифр на экране</span></span><span class="switch" role="switch" aria-checked="' + !!PR.dense + '"></span></button>' +
     '<p class="note">Новые стили — «Терминал», «Банк», «Аккуратный» и «Старк» — в списке тем ниже, рядом со старыми.</p></section>';
 }

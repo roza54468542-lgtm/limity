@@ -318,3 +318,7 @@
 .ph-dl{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}
 html.apk,html.apk body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:pan-x pan-y}
 html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html.apk label,html.apk small{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* телефон: все 7 вкладок помещаются в нижнюю панель (раньше «Чаты» и «Ещё» уезжали за край) */
+@media (max-width:899px){ .p2p .nav .in{overflow:visible} .p2p .nav .tab{flex:1 1 0;min-width:0;padding:6px 1px;font-size:10px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .p2p .nav .tab svg{width:21px;height:21px} }
+.p2p .nav .tab .ts{display:none}
+@media (max-width:899px){ .p2p .nav .tab .tl{display:none} .p2p .nav .tab .ts{display:inline} }

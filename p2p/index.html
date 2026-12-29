@@ -1120,6 +1120,10 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .ph-dl{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}
 html.apk,html.apk body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:pan-x pan-y}
 html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html.apk label,html.apk small{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* телефон: все 7 вкладок помещаются в нижнюю панель (раньше «Чаты» и «Ещё» уезжали за край) */
+@media (max-width:899px){ .p2p .nav .in{overflow:visible} .p2p .nav .tab{flex:1 1 0;min-width:0;padding:6px 1px;font-size:10px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .p2p .nav .tab svg{width:21px;height:21px} }
+.p2p .nav .tab .ts{display:none}
+@media (max-width:899px){ .p2p .nav .tab .tl{display:none} .p2p .nav .tab .ts{display:inline} }
 
 </style>
 </head>
@@ -1172,7 +1176,7 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
       <div class="brand desk"><span class="logo" style="font:800 13px/1 var(--f-display);display:grid;place-items:center">P2P</span>P2P</div>
       <button class="tab" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>Главная</button>
       <button class="tab" data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 0 1 2-2z"/><path d="M9 9h6M9 13h4"/></svg>Ордера</button>
-      <button class="tab" data-tab="ads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V9M10 18V5M16 18v-7M22 18H2"/></svg>Объявления</button>
+      <button class="tab" data-tab="ads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V9M10 18V5M16 18v-7M22 18H2"/></svg><span class="tl">Объявления</span><span class="ts">Объявл.</span></button>
       <button class="tab" data-tab="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>Карты</button>
       <button class="tab" data-tab="profit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Профит</button>
       <button class="tab" data-tab="chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Чаты</button>
@@ -5136,7 +5140,8 @@ function vMore(){
 
 /* ---------- настройки P2P: стиль и плотность ---------- */
 function p2pSettingsCard(){
-  return '<section class="card"><h2>P2P</h2>' +
+  return '<section class="card"><div class="more"><button type="button" data-p2go="phones"><span class="ic">📱</span><span><b>Телефоны с банками</b><small>Приложение для Android: покупки из уведомлений → прогрев</small></span></button></div></section>' +
+    '<section class="card"><h2>P2P</h2>' +
     '<button class="togrow" type="button" data-p2dense><span>Плотный режим<span class="cnt" style="display:block;font-weight:500;margin-top:2px">Меньше отступов, больше цифр на экране</span></span><span class="switch" role="switch" aria-checked="' + !!PR.dense + '"></span></button>' +
     '<p class="note">Новые стили — «Терминал», «Банк», «Аккуратный» и «Старк» — в списке тем ниже, рядом со старыми.</p></section>';
 }
@@ -5803,7 +5808,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '07fe64c95c', UPD_WAIT = false;
+var P2P_BUILD = '73d79b5e18', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
