@@ -47,6 +47,7 @@ public abstract class WSmall extends AppWidgetProvider {
         for (Class<?> k : ALL) {
             int[] ids = m.getAppWidgetIds(new ComponentName(c, k));
             if (ids == null || ids.length == 0) continue;
+            if (k == WBattery.class) { drawBattery(c, m, ids, d, open); continue; }
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.wsmall);
             String lbl, val, sub; int col = Color.parseColor("#FFFFFF");
             JSONObject day = d.optJSONObject("day");
@@ -89,5 +90,27 @@ public abstract class WSmall extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.sroot, k == WOnline.class && paired ? tog : open);
             m.updateAppWidget(ids, v);
         }
+    }
+
+    private static final int[] BR = {R.id.br0, R.id.br1, R.id.br2, R.id.br3, R.id.br4}, BN = {R.id.bn0, R.id.bn1, R.id.bn2, R.id.bn3, R.id.bn4}, BV = {R.id.bv0, R.id.bv1, R.id.bv2, R.id.bv3, R.id.bv4};
+    /** «Артём 10% / Олег 15% / Настя 20%» — каждый телефон своей строкой, самый разряженный сверху */
+    static void drawBattery(Context c, AppWidgetManager m, int[] ids, JSONObject d, PendingIntent open) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.wbat);
+        JSONArray ph = d.optJSONArray("phones");
+        int n = ph == null ? 0 : Math.min(ph.length(), BR.length);
+        for (int i = 0; i < BR.length; i++) {
+            if (i >= n) { v.setViewVisibility(BR[i], android.view.View.GONE); continue; }
+            JSONObject x = ph.optJSONObject(i);
+            int lv = x.optInt("level"); boolean ch = x.optBoolean("charging");
+            boolean stale = System.currentTimeMillis() - x.optLong("at") > 40 * 60000L;
+            v.setViewVisibility(BR[i], android.view.View.VISIBLE);
+            v.setTextViewText(BN[i], x.optString("name"));
+            v.setTextViewText(BV[i], (ch ? "⚡" : "") + lv + "%");
+            v.setTextColor(BV[i], Color.parseColor(stale ? "#8B93A1" : lv <= 20 && !ch ? "#FF6B6B" : lv <= 40 && !ch ? "#F0B429" : "#3DDC84"));
+        }
+        v.setViewVisibility(R.id.bempty, n == 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+        v.setTextViewText(R.id.bempty, Store.paired(c) ? "Телефоны ещё не прислали заряд" : "Подключи телефон в P2P");
+        v.setOnClickPendingIntent(R.id.broot, open);
+        m.updateAppWidget(ids, v);
     }
 }
