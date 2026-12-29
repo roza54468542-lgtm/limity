@@ -3053,7 +3053,7 @@ function setOnline(on){
   if (!on && btn && !btn.classList.contains('armed')){ btn.classList.add('armed'); btn.textContent = 'Точно? Нажми ещё раз'; setTimeout(function(){ if (btn) { btn.classList.remove('armed'); btn.textContent = '⛔ Выйти из онлайна'; } }, 4000); return; }
   if (btn){ btn.disabled = true; btn.textContent = on ? 'Включаю…' : 'Скрываю объявления…'; }
   okxCall(on ? '/online' : '/offline', t.okxUrl, t.okxKey).then(function(j){
-    S.offline = !on; S.offAt = Date.now(); render(); refreshAutoPanel();
+    S.offline = !on; S.offAt = Date.now(); render(); refreshAutoPanel(); if (typeof loadBalances === 'function') setTimeout(function(){ loadBalances(true); }, 2500);
     toast(on ? (j.okxOffline ? 'Бот включён, но на OKX ты «Офлайн» — включи «Онлайн» в приложении OKX' : 'Снова в онлайне — бот ведёт объявления') : 'Вышел из онлайна: скрыто ' + ((j.hidden || []).length) + ' объявл.' + ((j.errors || []).length ? ', есть ошибки — смотри Telegram' : ''));
   }).catch(function(e){ if (btn){ btn.disabled = false; } render(); toast('Не получилось: ' + e.message); });
 }

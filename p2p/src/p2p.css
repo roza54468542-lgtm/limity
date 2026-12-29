@@ -322,3 +322,4 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
 @media (max-width:899px){ .p2p .nav .in{overflow:visible} .p2p .nav .tab{flex:1 1 0;min-width:0;padding:6px 1px;font-size:10px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .p2p .nav .tab svg{width:21px;height:21px} }
 .p2p .nav .tab .ts{display:none}
 @media (max-width:899px){ .p2p .nav .tab .tl{display:none} .p2p .nav .tab .ts{display:inline} }
+.onl2 .ex button.exoff{color:var(--danger)}

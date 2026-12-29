@@ -1124,6 +1124,7 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
 @media (max-width:899px){ .p2p .nav .in{overflow:visible} .p2p .nav .tab{flex:1 1 0;min-width:0;padding:6px 1px;font-size:10px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .p2p .nav .tab svg{width:21px;height:21px} }
 .p2p .nav .tab .ts{display:none}
 @media (max-width:899px){ .p2p .nav .tab .tl{display:none} .p2p .nav .tab .ts{display:inline} }
+.onl2 .ex button.exoff{color:var(--danger)}
 
 </style>
 </head>
@@ -3420,7 +3421,7 @@ function setOnline(on){
   if (!on && btn && !btn.classList.contains('armed')){ btn.classList.add('armed'); btn.textContent = 'Точно? Нажми ещё раз'; setTimeout(function(){ if (btn) { btn.classList.remove('armed'); btn.textContent = '⛔ Выйти из онлайна'; } }, 4000); return; }
   if (btn){ btn.disabled = true; btn.textContent = on ? 'Включаю…' : 'Скрываю объявления…'; }
   okxCall(on ? '/online' : '/offline', t.okxUrl, t.okxKey).then(function(j){
-    S.offline = !on; S.offAt = Date.now(); render(); refreshAutoPanel();
+    S.offline = !on; S.offAt = Date.now(); render(); refreshAutoPanel(); if (typeof loadBalances === 'function') setTimeout(function(){ loadBalances(true); }, 2500);
     toast(on ? (j.okxOffline ? 'Бот включён, но на OKX ты «Офлайн» — включи «Онлайн» в приложении OKX' : 'Снова в онлайне — бот ведёт объявления') : 'Вышел из онлайна: скрыто ' + ((j.hidden || []).length) + ' объявл.' + ((j.errors || []).length ? ', есть ошибки — смотри Telegram' : ''));
   }).catch(function(e){ if (btn){ btn.disabled = false; } render(); toast('Не получилось: ' + e.message); });
 }
@@ -5036,10 +5037,18 @@ function vSummary(){
 
   // онлайн: все биржи + по каждой
   if (okxOn()){
-    var off = isOffline();
-    h += '<section class="card"><div class="onl2' + (off ? ' off' : '') + '"><div class="st"><span class="dot"></span><div><b>' + (off ? 'Не в онлайне' : 'В онлайне') + '</b><div class="note" style="margin:0">' + (off ? 'Объявления скрыты, бот на паузе' : 'Объявления ведёт ' + (tradeCfg().on ? 'автоторговля' : 'ты сам')) + '</div></div></div>' +
+    var LV = (P2.bal && P2.bal.live) || {}, exl = EXCH.filter(function(x){ return exOn(x[0]) && LV[x[0]] && typeof LV[x[0]].on === 'boolean'; });
+    var allOff = exl.length && exl.every(function(x){ return !LV[x[0]].on; }), someOff = exl.some(function(x){ return !LV[x[0]].on; });
+    var off = isOffline() || allOff;
+    h += '<section class="card"><div class="onl2' + (off ? ' off' : '') + '"><div class="st"><span class="dot"></span><div><b>' + (off ? 'Не в онлайне' : 'В онлайне') + '</b><div class="note" style="margin:0">' + (off ? (isOffline() ? 'Объявления скрыты, бот на паузе' : 'Так показывает биржа — объявления не видны клиентам') : 'Объявления ведёт ' + (tradeCfg().on ? 'автоторговля' : 'ты сам')) + '</div></div></div>' +
       (off ? '<button class="btn sm" data-act="goonline" style="width:auto;padding:0 16px">▶️ В онлайн</button>' : '<button class="btn sm danger" data-act="gooffline" style="width:auto;padding:0 16px">⛔ Выйти</button>') + '</div>' +
-      '<div class="onl2" style="margin-top:10px"><div class="ex">' + EXCH.map(function(x){ var on = exOn(x[0]); return '<button type="button" ' + (on ? 'data-p2go="ads"' : 'disabled') + '>' + exBadge(x[0]) + (on ? (off ? 'скрыта' : 'онлайн') : 'не подключена') + '</button>'; }).join('') + '</div></div></section>';
+      '<div class="onl2" style="margin-top:10px"><div class="ex">' + EXCH.map(function(x){ var on = exOn(x[0]), l = LV[x[0]], t;
+        if (!on) t = 'не подключена';
+        else if (l && typeof l.on === 'boolean') t = l.on ? 'онлайн' + (l.ads ? ' · ' + l.ads + ' объявл.' : '') : (l.accept === 'stop' ? 'приём выключен' : l.online === false ? 'не в онлайне' : 'объявления скрыты');
+        else t = isOffline() ? 'скрыта' : 'онлайн?';
+        return '<button type="button" class="' + (l && l.on === false ? 'exoff' : '') + '" ' + (on ? 'data-p2go="ads"' : 'disabled') + '>' + exBadge(x[0]) + t + '</button>'; }).join('') + '</div>' +
+      (!isOffline() && someOff ? '<p class="note" style="margin:8px 0 0;color:var(--warn)">⚠️ На ' + exl.filter(function(x){ return !LV[x[0]].on; }).map(function(x){ return x[1]; }).join(' и ') + ' ты сейчас не в онлайне — статус взят с биржи' + '.</p>' + (LV.okx && LV.okx.accept === 'stop' ? '<button class="btn sm" data-act="goonline" style="margin-top:8px">▶️ Включить приём на OKX</button>' : '') : '') +
+      '</div></section>';
   }
 
   // балансы
@@ -5808,7 +5817,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '73d79b5e18', UPD_WAIT = false;
+var P2P_BUILD = 'f951b8526e', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
