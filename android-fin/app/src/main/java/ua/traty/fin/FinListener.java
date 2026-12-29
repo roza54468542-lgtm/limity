@@ -70,7 +70,7 @@ public class FinListener extends NotificationListenerService {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
                 if (o.optLong("kop") == kop && !o.optBoolean("del") && System.currentTimeMillis() - o.optLong("t") < 20 * 60000 && String.valueOf(o.optString("res")).contains("записано")) {
-                    try { Store.delTx(this, o.getString("id")); Store.logMark(this, o.getString("id"), "↩️ банк отклонил — трату убрал"); } catch (Exception e) { Store.logMark(this, o.getString("id"), "⚠️ банк отклонил — удали трату вручную"); }
+                    try { Store.delTx(this, o.getString("id")); Store.logMark(this, o.getString("id"), "↩️ банк отклонил — трату убрал"); FinWidget.refreshNow(this); } catch (Exception e) { Store.logMark(this, o.getString("id"), "⚠️ банк отклонил — удали трату вручную"); }
                     return;
                 }
             }
@@ -82,6 +82,7 @@ public class FinListener extends NotificationListenerService {
         try {
             Store.putTx(this, j.getString("id"), j.getLong("kop"), j.optString("cat", null), j.getString("date"), j.getString("note"), j.getLong("ts"), j.getString("app"));
             if (log) logRes(j, "✅ записано");
+            FinWidget.refreshNow(this);
             return true;
         } catch (SecurityException e) {
             queue(j); if (log) logRes(j, "⚠️ вход устарел — открой «Финансы», запишу потом");

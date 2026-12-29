@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0D1017;color:#eef1f5;font:15px/1.4 system-ui,Roboto,sans-serif;padding:14px 14px 30px}
+.card{background:#14171c;border:1px solid #262b33;border-radius:14px;padding:12px 14px;margin-bottom:12px}h2{font-size:15px;margin:0 0 6px}p{margin:4px 0;color:#8b93a1;font-size:13px}
+.b{display:flex;align-items:center;gap:6px;min-height:52px;border-top:1px solid #262b33}.b:first-of-type{border-top:0}.b span{flex:1;min-width:0}.b small{display:block;color:#8b93a1;font-size:12px}
+.b button{width:40px;height:44px;border:0;background:none;color:#8b93a1;font-size:18px}.b button:disabled{opacity:.25}
+.sw{width:46px;height:28px;border-radius:14px;background:#262b33;position:relative;flex:none}.sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.15s}.sw.on{background:#2fbf71}.sw.on::after{left:21px}
+.g{display:flex;gap:6px;margin:8px 0 12px}.g button{flex:1;min-height:42px;border-radius:10px;border:1px solid #262b33;background:#1b1f26;color:#eef1f5;font:500 13.5px system-ui}.g .on{background:#2F67F0;border-color:#2F67F0}
+.big{width:100%;height:48px;border:0;border-radius:12px;background:#2F67F0;color:#fff;font:600 15px system-ui;margin-top:4px}.gh{background:#1b1f26;border:1px solid #262b33}
+</style></head><body><div id="r"></div><script>
+var N = {head:['Шапка','Время обновления, кнопки ⟳ и +'],balance:['Общий баланс',''],days:['Сегодня и месяц','Сколько потрачено'],recent:['Последние траты','Кто, где и сколько'],add:['Кнопка «Добавить трату»',''],week:['График за 7 дней',''],limit:['Лимит на месяц','Сколько осталось'],cats:['Топ категорий','Куда ушли деньги за месяц'],who:['Кто сколько потратил','Артём, Настя, общие'],compare:['Сравнение с прошлым месяцем','К этому же числу'],pace:['Средние траты в день','И прогноз на месяц'],income:['Доход за месяц','И сколько осталось от него'],plans:['Ближайшие платежи','Кредиты и рассрочки'],crypto:['Крипта','USDT и сколько заморожено'],capital:['Весь капитал','Баланс, крипта и долги вместе']};
+var S = {}, C = {};
+function g(key, opts){ return '<div class="g">' + opts.map(function(o){ return '<button class="' + (C[key] === o[0] ? 'on' : '') + '" onclick="set(\'' + key + '\',' + (typeof o[0] === 'number' ? o[0] : '\'' + o[0] + '\'') + ')">' + o[1] + '</button>'; }).join('') + '</div>'; }
+window.refresh = function(){
+  S = JSON.parse(W.state()); C = S.cfg || {blocks:[]}; var ids = S.ids || [], bl = C.blocks || [], h = '';
+  if (!ids.length && !S.id) h += '<div class="card"><h2>Виджета на рабочем столе пока нет</h2><p>Настрой его здесь или добавь сразу: сверху видно, каким он будет.</p></div>';
+  if (ids.length > 1) h += '<div class="card"><h2>Какой виджет</h2><div class="g">' + ids.map(function(x, i){ return '<button class="' + (x === S.id ? 'on' : '') + '" onclick="W.pick(' + x + ');refresh()">' + (i + 1) + '</button>'; }).join('') + '</div></div>';
+  h += '<div class="card"><h2>Что показывать</h2><p>Стрелки меняют порядок. Если блок не виден — не хватило высоты: растяни виджет.</p>' + bl.map(function(b, i){ var n = N[b.id] || [b.id, '']; return '<div class="b"><span>' + n[0] + (n[1] ? '<small>' + n[1] + '</small>' : '') + '</span><button aria-label="Выше" onclick="mv(' + i + ',-1)"' + (i ? '' : ' disabled') + '>▲</button><button aria-label="Ниже" onclick="mv(' + i + ',1)"' + (i < bl.length - 1 ? '' : ' disabled') + '>▼</button><div class="sw' + (b.on ? ' on' : '') + '" role="switch" aria-checked="' + !!b.on + '" onclick="tg(' + i + ')"></div></div>'; }).join('') + '</div>';
+  h += '<div class="card"><h2>Вид</h2><p>Тема</p>' + g('theme', [['auto','Как телефон'],['light','Светлая'],['dark','Тёмная']]) + '<p>Непрозрачность фона</p>' + g('alpha', [[100,'100%'],[80,'80%'],[55,'55%'],[0,'Без фона']]) + '<p>Строк в списках</p>' + g('rows', [[2,'2'],[3,'3'],[5,'5'],[8,'8']]) + '</div>';
+  h += '<button class="big" onclick="W.done()">Готово</button><button class="big gh" onclick="W.pin()" style="margin-top:8px">Добавить ' + (ids.length ? 'ещё один ' : '') + 'виджет на рабочий стол</button>';
+  document.getElementById('r').innerHTML = h;
+};
+function sv(){ W.save(JSON.stringify(C)); refresh(); }
+function set(k, v){ C[k] = v; sv(); }
+function tg(i){ C.blocks[i].on = !C.blocks[i].on; sv(); }
+function mv(i, d){ var b = C.blocks, x = b[i]; b[i] = b[i + d]; b[i + d] = x; sv(); }
+refresh();
+</script></body></html>

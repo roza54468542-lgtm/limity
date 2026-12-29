@@ -32,6 +32,17 @@
             android:exported="true"
             android:label="Уведомления банков"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+        <activity
+            android:name=".WidgetActivity"
+            android:exported="true"
+            android:label="Виджет «Финансы»"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".FinWidget" android:exported="true" android:label="Финансы">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fin" />
+        </receiver>
         <service
             android:name=".FinListener"
             android:exported="true"

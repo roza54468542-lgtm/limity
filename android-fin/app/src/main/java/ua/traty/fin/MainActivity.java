@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     private static final int FILES = 7;
     private WebView w;
     private ValueCallback<Uri[]> fileCb;
+    private boolean wantAdd;   // нажали «+» на виджете
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override protected void onCreate(Bundle b) {
@@ -44,7 +45,9 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " FinApk/" + new Bridge(this, w).versionCode());
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         w.addJavascriptInterface(new Bridge(this, w), "AndroidFin");
+        wantAdd = b == null && isAdd(getIntent());
         w.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String u) { tryAdd(); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if ("roza54468542-lgtm.github.io".equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/traty/")) return false;
@@ -66,9 +69,13 @@ public class MainActivity extends Activity {
         if (b != null) w.restoreState(b); else w.loadUrl(Store.URL);
     }
 
+    private static boolean isAdd(Intent i) { return i != null && "ua.traty.fin.ADD".equals(i.getAction()) && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0; }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (isAdd(i)) { wantAdd = true; tryAdd(); } }
+    private void tryAdd() { if (wantAdd) w.evaluateJavascript("(function(){if(!window.__apkAdd)return false;window.__apkAdd();return true})()", v -> { if ("true".equals(v)) wantAdd = false; }); }
+
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); w.saveState(b); }
     @Override protected void onResume() { super.onResume(); w.onResume(); w.evaluateJavascript("window.__apkResume && window.__apkResume()", null); FinListener.flushNow(this); }
-    @Override protected void onPause() { w.onPause(); super.onPause(); }
+    @Override protected void onPause() { w.onPause(); super.onPause(); FinWidget.refreshLater(this, 1500); }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         if (req != FILES || fileCb == null) { super.onActivityResult(req, res, data); return; }
