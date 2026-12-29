@@ -23,7 +23,7 @@ final class Bridge {
     /** вход из «Финансов»: refresh-токен, почта, кто (a/n) — чтобы писать траты, когда приложение закрыто */
     @JavascriptInterface public void setAuth(String json) { Store.setAuth(a, json); FinListener.flushNow(a); }
     @JavascriptInterface public void setCats(String json) { Store.setCats(a, json); }
-    @JavascriptInterface public void setBar(String hex) { a.runOnUiThread(() -> { try { int c = Color.parseColor(hex); a.getWindow().setStatusBarColor(c); a.getWindow().setNavigationBarColor(c); } catch (Exception ignored) {} }); }
+    @JavascriptInterface public void setBar(String hex) { a.runOnUiThread(() -> { try { int c = Color.parseColor(hex); a.getWindow().setStatusBarColor(c); a.getWindow().setNavigationBarColor(c); boolean light = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 160; android.view.View d = a.getWindow().getDecorView(); int f = d.getSystemUiVisibility(); f = light ? (f | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR); d.setSystemUiVisibility(f); } catch (Exception ignored) {} }); }
     @JavascriptInterface public String status() {
         try {
             PowerManager pm = (PowerManager) a.getSystemService(Activity.POWER_SERVICE);
