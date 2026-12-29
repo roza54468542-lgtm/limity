@@ -155,9 +155,9 @@ setInterval(updCheck, 600000);
 /* ---------- 📱 Телефоны с банками: APK «P2P» читает уведомления банков и пишет покупки в прогрев ---------- */
 var APK = window.AndroidP2P || null, PH = {list:null, code:null};
 function apkSt(){ try { return APK ? JSON.parse(APK.status()) : null; } catch(e){ return null; } }
-function holders(){ var h = {}; (S.cards || []).forEach(function(c){ if (c.holder) h[c.holder] = 1; }); Object.keys(((S.set || {}).people) || {}).forEach(function(k){ h[k] = 1; }); return Object.keys(h); }
+function phHolders(){ var h = {}; (S.cards || []).forEach(function(c){ if (c.holder) h[c.holder] = 1; }); Object.keys(((S.set || {}).people) || {}).forEach(function(k){ h[k] = 1; }); return Object.keys(h); }
 function phonesHtml2(){
-  var st = apkSt(), L = PH.list, hs = holders(), me = (window.CFG && CFG.ownerName) || hs[0] || 'Артём';
+  var st = apkSt(), L = PH.list, hs = phHolders(), me = (window.CFG && CFG.ownerName) || hs[0] || 'Артём';
   var h = '<p class="note" style="margin:0">Приложение «P2P» для Android: тот же P2P, плюс читает уведомления банков. Покупки по картам сами записываются в прогрев и уменьшают баланс карты. Переводы по ордерам не трогаются.</p>';
   h += '<a class="btn ph-dl" href="https://github.com/roza54468542-lgtm/limity/releases/download/apk/p2p.apk" target="_blank" rel="noopener">⬇️ Скачать приложение (APK)</a>';
   if (st){
