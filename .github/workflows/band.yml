@@ -29,10 +29,21 @@ jobs:
           npm install --no-audit --no-fund
           npx aiot release
           cp dist/*.release.*.rpk ../p2p-band.rpk
+      - name: Установщик для Windows
+        run: |
+          SDK="$ANDROID_HOME"; PL=$(ls -d "$SDK"/platforms/android-3* | sort -V | tail -1); BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+          mkdir -p w/c w/d w/P2P-band
+          javac -source 8 -target 8 -nowarn -bootclasspath "$PL/android.jar" -d w/c band/win/LaunchFragment.java
+          "$BT/d8" --min-api 26 --output w/d w/c/*.class
+          cp w/d/classes.dex w/P2P-band/launch.dex; cp p2p-band.rpk band/win/install.ps1 band/win/Install.bat w/P2P-band/
+          pwsh -NoProfile -Command '$e=$null; [void][Management.Automation.Language.Parser]::ParseFile("w/P2P-band/install.ps1",[ref]$null,[ref]$e); if($e){$e; exit 1}'
+          (cd w && zip -qr ../P2P-band-windows.zip P2P-band)
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: band
           name: P2P для браслета Xiaomi
           body: "p2p-band.rpk — приложение для Xiaomi Smart Band 9. Ставится через Mi Fitness (меню отладки) или AstroBox."
-          files: p2p-band.rpk
+          files: |
+            p2p-band.rpk
+            P2P-band-windows.zip
           make_latest: false
