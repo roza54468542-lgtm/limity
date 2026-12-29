@@ -112,6 +112,8 @@ function renderOx(){
     if (buy){
       var paid = i && /^(paid|confirmed)$/.test(String(i.paymentStatus).toLowerCase());
       if (!paid && i) h += payCards(i);
+      var fset = (S.set && S.set.fork) || {}, fst = OX.o && OX.o.forkSt;
+      if (!paid && (fset.okxAd || fset.bbAd)) h += fst ? '<p class="note" style="margin:0;color:var(--accent)">🍴 Вилка ' + (fst === 'taken' ? 'взята — жду квитанцию покупателя' : fst === 'done' ? 'закрыта' : 'стоит') + '</p>' : '<button type="button" class="btn sm" data-oxfork style="width:100%">🍴 Вилка</button>';
       h += paid ? '<p class="note" style="margin:0;color:var(--ok)">✅ Отмечено «Я оплатил». Ждём, когда продавец отпустит USDT.</p>' :
         '<div class="row2"><button type="button" class="btn sm" data-oxrc>📎 Квитанция → оплачено</button><button type="button" class="btn sm ghost" data-oxpaid>Я оплатил</button></div>' +
         '<p class="note" style="margin:0">Квитанция: сервер проверит карту и сумму, отправит её в чат, запишет списание с твоей карты и нажмёт «Я оплатил».</p>';
@@ -192,6 +194,11 @@ document.addEventListener('click', function(e){
   if (t.hasAttribute('data-oxold')){ closeSheet(); return setTimeout(function(){ openOrder(OX.o); }, 250); }
   if (t.hasAttribute('data-oxcl')) return openClient(OX.info ? OX.info.cp.nick : OX.o.counterparty);
   if (t.hasAttribute('data-oxrc')){ OX.fileMode = 'rc'; return $('#oxFile').click(); }
+  if (t.hasAttribute('data-oxfork')){
+    t.disabled = true; t.textContent = 'Ставлю вилку…';
+    okxReq('/fork', {id:OX.id}).then(function(r){ vib(15); toast(r.queued ? '🍴 Вилка в очереди (' + r.queued + ')' : r.already ? 'Вилка уже стоит' : '🍴 Вилка на ' + (r.ex === 'bybit' ? 'Bybit' : 'OKX') + ' по ' + (+r.price).toFixed(2), 4000); t.textContent = '🍴 Вилка поставлена'; }).catch(function(err){ toast(err.message, 7000); t.disabled = false; t.textContent = '🍴 Вилка'; });
+    return;
+  }
   if (t.hasAttribute('data-oxpaid')){
     if (!arm(t, 'Нажми ещё раз: отметить «Я оплатил» без квитанции')) return;
     t.disabled = true; okxReq('/markpaid', {id:OX.id}).then(function(){ vib(15); toast('✅ Отмечено «Я оплатил»'); loadOx(true); }).catch(function(err){ toast('OKX: ' + err.message, 5000); t.disabled = false; });

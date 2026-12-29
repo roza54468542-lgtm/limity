@@ -395,9 +395,15 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .adc .pr input{height:38px!important;font-size:17px!important}
 .adc .pr button{height:38px!important;padding:0 9px!important;font-size:13px!important}
 .adc .pr .go{background:var(--accent)!important;color:#fff!important;min-width:44px}
-.adc .adft{display:flex;gap:6px;align-items:center}
-.adc .adft button{height:30px;padding:0 10px;border-radius:7px;background:var(--bg);font-weight:600;font-size:12.5px;color:var(--ink);border:1px solid var(--line)}
+.adc .adft{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.adc .adft button{white-space:nowrap;height:30px;padding:0 10px;border-radius:7px;background:var(--bg);font-weight:600;font-size:12.5px;color:var(--ink);border:1px solid var(--line)}
 .adc .adft span{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.adc .adft .fkon{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.fkp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin-top:2px}
+.fkp .fkh{display:flex;align-items:center;gap:8px}.fkp .fkh b{font-size:14px}.fkp .fkh .adspr{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent)}
+.fkp .fkr{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap}.fkp label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted)}
+.fkp input{width:110px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font:600 14px/1 var(--f-mono,monospace)}
+.fkp button{height:32px;padding:0 10px;border-radius:7px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:12.5px}.fkp button.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
 .adoffT{width:100%;height:34px;border-radius:8px;background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:12.5px;font-weight:600;text-align:left;padding:0 12px}
 .adc .ae-open{height:30px!important;font-size:12.5px!important;font-weight:600!important;border-width:1px!important}
 .adc .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -3456,6 +3462,7 @@ function loadAds(quiet){
   // каждую часть показываем, как только она пришла
   var px = AD.ex === 'bybit' ? '/bybit' : '', ex = AD.ex;
   okxReq(px + '/ads').catch(function(e){ return {err:e.message}; }).then(function(r){ if (ex !== AD.ex) return; AD.loading = false; AD.mine = r; renderAds(); });
+  okxReq('/fork/state').then(function(r){ AD.fork = r; renderAds(); }).catch(function(){});
   okxReq(px + '/book?side=' + side + (AD.uah ? '&uah=' + AD.uah : '')).catch(function(e){ return {err:e.message}; }).then(function(r){ if (side === AD.side && ex === AD.ex){ AD.book = r; renderAds(); } });
 }
 function adStatusTxt(s){ s = String(s || '').toLowerCase(); return /hid|off|close/.test(s) ? 'скрыто' : 'показано'; }
@@ -3473,7 +3480,7 @@ function renderAds(){
   setSeg($('#adSide'), AD.side === 'buy' ? 1 : 0); pressSet($('#adSide'), 'data-ads', AD.side);
   var m = AD.mine || {}, mine = (m[AD.side] || []).slice().sort(function(a, b){ var ma = /mono|моно|пумб|pumb/i.test(a.methods || '') ? 0 : 1, mb = /mono|моно|пумб|pumb/i.test(b.methods || '') ? 0 : 1; return ma - mb || String(a.methods || '').localeCompare(String(b.methods || '')) || (a.min || 0) - (b.min || 0); });
   var offN = 0; if (AD.ex === 'bybit'){ offN = mine.filter(adHidden).length; mine = AD.showOff ? mine.filter(function(a){ return !adHidden(a); }).concat(mine.filter(adHidden)) : mine.filter(function(a){ return !adHidden(a); }); }   // снятые объявления Bybit свёрнуты внизу
-  var mm0 = AD.mine || {}, mainS = typeof mainOf === 'function' ? mainOf((mm0.sell || []).filter(function(x){ return !adHidden(x); })) : null, mainB = typeof mainOf === 'function' ? mainOf((mm0.buy || []).filter(function(x){ return !adHidden(x); })) : null;
+  var mm0 = AD.mine || {}, mainS = typeof mainOf === 'function' ? mainOf((mm0.sell || []).filter(function(x){ return !adHidden(x) && !isForkAd(x.id); })) : null, mainB = typeof mainOf === 'function' ? mainOf((mm0.buy || []).filter(function(x){ return !adHidden(x); })) : null;
   AD.draft = AD.draft || {};
   $('#adWarn').hidden = !m.autoOn;
   var bookAds = (AD.book && AD.book.ads) || [], promo = adPromo(bookAds, AD.side);
@@ -3494,8 +3501,10 @@ function renderAds(){
       '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + esc(dv) + '"' + (dv !== a.price.toFixed(2) ? ' class="draft"' : '') + '><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button><button type="button" class="go" data-adset title="Поставить цену (Enter)">✓</button></div>' +
       '<div class="adft"><button type="button" data-adtog="' + (off ? 1 : 0) + '">' + (off ? '▶ Показать' : '⏸ Скрыть') + '</button>' +
       (AD.side === 'sell' && AD.ex !== 'bybit' ? '<button type="button" data-admax>Макс USDT</button>' : '') +
+      (AD.side === 'sell' ? (isForkAd(a.id) ? '<button type="button" data-adfork="0" class="fkon">🍴 вилочное</button>' : '<button type="button" data-adfork="1" title="Сделать вилочным">🍴 В вилку</button>') : '') +
       '<span>' + (top ? 'лучшая чужая ' + top.toFixed(2) + (gap !== null && !off ? ' · ' + (gap > 0.005 ? '+' : '') + gap.toFixed(2) : '') : '') + '</span></div></div>';
   }).join('');
+  if (AD.side === 'sell') $('#adMine').insertAdjacentHTML('beforeend', forkPanel());
   if (AD.ex === 'bybit' && offN) $('#adMine').insertAdjacentHTML('beforeend', '<button type="button" class="adoffT" id="adOffT">' + (AD.showOff ? '▾ Свернуть снятые' : '▸ Снятые объявления · ' + offN) + '</button>');
   var b = AD.book;
   $('#adCnt').textContent = b && b.ads ? b.ads.length : '';
@@ -3508,6 +3517,26 @@ function renderAds(){
     return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
   }).join('');
 }
+/* 🍴 вилка: какое объявление вилочное, порог и автовилка — в lsettings/main.fork; состояние — с сервера */
+function forkSet(){ return (S.set && S.set.fork) || {}; }
+function isForkAd(id){ var f = forkSet(); return !!id && (String(id) === String(f.okxAd || '') || String(id) === String(f.bbAd || '') || (AD && AD.fork && String(id) === String(AD.fork.okxAd || ''))); }
+function forkSave(p){ var f = Object.assign({}, forkSet(), p); S.set = Object.assign({}, S.set, {fork:f}); return store.setSettings({fork:f}).catch(dbErr); }
+function forkPanel(){
+  var f = forkSet(), st = AD && AD.fork, cur = st && st.cur;
+  var has = AD.ex === 'bybit' ? f.bbAd : f.okxAd;
+  return '<div class="fkp"><div class="fkh"><b>🍴 Вилка</b>' + (cur ? '<span class="adspr">' + (cur.stage === 'taken' ? 'взята' : 'стоит') + ' · ' + (cur.ex === 'bybit' ? 'Bybit' : 'OKX') + ' · ' + sp(NF.format(Math.round(cur.fiat / 100))) + ' ₴ по ' + (+cur.price).toFixed(2) + '</span>' : '<span class="note" style="margin:0 0 0 auto">' + (st && st.queue && st.queue.length ? 'в очереди ' + st.queue.length : 'нет активной') + '</span>') + '</div>' +
+    (has ? '' : '<p class="note" style="margin:0">Отметь одно объявление на продажу на ' + (AD.ex === 'bybit' ? 'Bybit' : 'OKX') + ' кнопкой «🍴 В вилку» — держи его скрытым, вилка сама его включит.</p>') +
+    '<div class="fkr"><label>Порог, ₴ над покупкой<input type="text" inputmode="decimal" id="fkMin" value="' + esc(String(f.min || 0.10)) + '"></label>' +
+    '<button type="button" id="fkAuto" class="' + (f.auto ? 'on' : '') + '">' + (f.auto ? '🤖 Автовилка: вкл' : '🤖 Автовилка: выкл') + '</button>' +
+    (cur ? '<button type="button" id="fkStop">✖️ Снять</button>' : '') + '</div></div>';
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest('#adMine [data-adfork]');
+  if (b){ var id = b.closest('[data-adid]').getAttribute('data-adid'), on = b.getAttribute('data-adfork') === '1', k = AD.ex === 'bybit' ? 'bbAd' : 'okxAd', p = {}; p[k] = on ? id : ''; forkSave(p).then(function(){ toast(on ? '🍴 Это объявление теперь вилочное. Держи его скрытым.' : 'Вилочное снято'); renderAds(); }); return; }
+  if (e.target.closest('#fkAuto')){ var f = forkSet(); forkSave({auto:!f.auto}).then(function(){ toast(!f.auto ? '🤖 Автовилка включена: на каждую новую покупку' : 'Автовилка выключена'); renderAds(); }); return; }
+  if (e.target.closest('#fkStop')){ okxReq('/fork/stop', {}).then(function(){ toast('Вилку снял'); loadAds(true); }).catch(function(err){ toast(err.message); }); return; }
+});
+document.addEventListener('change', function(e){ if (e.target.id !== 'fkMin') return; var v = parseFloat(String(e.target.value).replace(',', '.')); if (!(v >= 0 && v < 5)) return toast('Порог — число, например 0.10'); forkSave({min:Math.round(v * 100) / 100}).then(function(){ toast('Порог вилки: +' + v.toFixed(2)); }); });
 /* ± ставит цену сама: через секунду после последнего нажатия уходит одна итоговая цена */
 var AD_TM = {};
 function adAuto(id){ clearTimeout(AD_TM[id]); AD_TM[id] = setTimeout(function(){ delete AD_TM[id]; var c = document.querySelector('#adMine [data-adid="' + id + '"]'), b = c && c.querySelector('[data-adset]'); if (b && !b.disabled) b.click(); }, 1000); }
@@ -3967,7 +3996,8 @@ function upsertOrders(orders){
     var id = 'okx' + o.id; if (have[id]) return; have[id] = 1;
     var q = parseFloat(String(o.crypto).replace(',', '.')); if (!(q > 0) || !(o.fiat > 0)) return;
     var t = o.completed || o.created || Date.now(), m = kyiv(t).day.slice(0, 7);
-    var d = {s:o.side === 'sell' ? 's' : 'b', q:q, u:o.fiat, t:t, c:o.cp || '', src:'okx'};
+    var d = {s:o.side === 'sell' ? 's' : 'b', q:q, u:o.fiat, t:t, c:o.cp || '', src:o.ex === 'bybit' ? 'bybit' : 'okx'};
+    if (o.fork) d.fork = 'okx' + o.fork;   // 🍴 вилка: пара покупка–продажа
     var p = parseFloat(o.price); if (p > 0) d.p = Math.round(p * 100);
     (byM[m] = byM[m] || {})[id] = d; added++;
   });
