@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 final class Store {
     static final String URL = "https://roza54468542-lgtm.github.io/traty/";
     static final String GPAY = "com.google.android.apps.walletnfcrel";
-    static final Pattern BANK = Pattern.compile("(?iU)walletnfcrel|google wallet|google pay|кошел|ftband|mono|privat|ap24|приват|oschad|ощад|fuib|pumb|пумб|sense|alfabank|abank|а-банк|otp|отп|izi|изи|raif|aval|райф|ukrsib|укрсиб|alliance|альянс|taskom|таском|globus|глобус|radabank|радабанк|novapay|ideabank|idea bank|ua\\.idea|profi|sportbank|bank|банк");
+    static final Pattern BANK = Pattern.compile("(?i)walletnfcrel|google wallet|google pay|кошел|ftband|mono|privat|ap24|приват|oschad|ощад|fuib|pumb|пумб|sense|alfabank|abank|а-банк|otp|отп|izi|изи|raif|aval|райф|ukrsib|укрсиб|alliance|альянс|taskom|таском|globus|глобус|radabank|радабанк|novapay|ideabank|idea bank|ua\\.idea|profi|sportbank|bank|банк");
 
     static SharedPreferences p(Context c) { return c.getSharedPreferences("fin", Context.MODE_PRIVATE); }
     static boolean signed(Context c) { return !TextUtils.isEmpty(p(c).getString("refresh", "")); }

@@ -10,13 +10,13 @@ import java.util.regex.Pattern;
 final class Parse {
     static final class Buy { long kop; String merchant = ""; }
 
-    private static final Pattern NOT_BUY = Pattern.compile("(?iU)переказ|перевод|transfer|поповнен|пополнен|зарахуван|зачислен|надходжен|надійшл|поступлен|отримано|получено|received|повернен|возврат|refund|кешбек|кэшбек|cashback|відхилен|отклонен|declined|недостатньо|недостаточно|код підтвердж|код подтвержд|одноразов|пароль|otp|кредитн(ий|ый) ліміт|депозит|відсотк|проценты|комісі[яї] за обслуг");
-    private static final Pattern BUY = Pattern.compile("(?iU)покупк|оплат|списан|сплачен|payment|purchase|apple pay|google pay|gpay|кошелек|кошел|терминал|термінал");
-    private static final Pattern BAL = Pattern.compile("(?iU)(баланс|бал\\.|залишок|остаток|доступно|доступні|кредитн\\S*)[^\\d−-]{0,20}[−-]?\\d[\\d\\s\\u00a0]*([.,]\\d{1,2})?\\s?(₴|грн|uah)?");
-    private static final Pattern AMT = Pattern.compile("(?iU)([−-]?)\\s?(\\d[\\d\\s\\u00a0]{0,9}(?:[.,]\\d{1,2})?)\\s?(₴|грн\\.?|uah|hrn)|(₴|uah)\\s?([−-]?)\\s?(\\d[\\d\\s\\u00a0]{0,9}(?:[.,]\\d{1,2})?)");
-    private static final Pattern MASK = Pattern.compile("(?iU)(\\*|•|·|x|х)+\\s?\\d{4}|\\b(visa|mastercard|master card|card|картка|карта|карточка)\\b");
+    private static final Pattern NOT_BUY = Pattern.compile("(?i)переказ|перевод|transfer|поповнен|пополнен|зарахуван|зачислен|надходжен|надійшл|поступлен|отримано|получено|received|повернен|возврат|refund|кешбек|кэшбек|cashback|відхилен|отклонен|declined|недостатньо|недостаточно|код підтвердж|код подтвержд|одноразов|пароль|otp|кредитн(ий|ый) ліміт|депозит|відсотк|проценты|комісі[яї] за обслуг");
+    private static final Pattern BUY = Pattern.compile("(?i)покупк|оплат|списан|сплачен|payment|purchase|apple pay|google pay|gpay|кошелек|кошел|терминал|термінал");
+    private static final Pattern BAL = Pattern.compile("(?i)(баланс|бал\\.|залишок|остаток|доступно|доступні|кредитн\\S*)[^\\d−-]{0,20}[−-]?\\d[\\d\\s\\u00a0]*([.,]\\d{1,2})?\\s?(₴|грн|uah)?");
+    private static final Pattern AMT = Pattern.compile("(?i)([−-]?)\\s?(\\d[\\d\\s\\u00a0]{0,9}(?:[.,]\\d{1,2})?)\\s?(₴|грн\\.?|uah|hrn)|(₴|uah)\\s?([−-]?)\\s?(\\d[\\d\\s\\u00a0]{0,9}(?:[.,]\\d{1,2})?)");
+    private static final Pattern MASK = Pattern.compile("(?i)(\\*|•|·|x|х)+\\s?\\d{4}|\\b(visa|mastercard|master card|card|картка|карта|карточка)\\b");
 
-    static final Pattern DECL = Pattern.compile("(?iU)відхил|отклон|declin|не вдал|не удал|не пройш|не прош|неуспіш|неуспеш|unsuccessful|failed|скасов|отмен|cancell?ed|недостатньо|недостаточно|insufficient");
+    static final Pattern DECL = Pattern.compile("(?i)відхил|отклон|declin|не вдал|не удал|не пройш|не прош|неуспіш|неуспеш|unsuccessful|failed|скасов|отмен|cancell?ed|недостатньо|недостаточно|insufficient");
     /** отклонённая оплата: сумма (коп) или 0 */
     static long declined(String title, String text) {
         String all = (title + "\n" + text);
@@ -51,7 +51,7 @@ final class Parse {
         s = BAL.matcher(s).replaceAll(" ");
         s = AMT.matcher(s).replaceAll(" ");
         s = MASK.matcher(s).replaceAll(" ");
-        s = s.replaceAll("(?iU)\\b(покупка|оплата|списання|списание|payment|purchase|успішна|успешна|сплачено|оплачено|в|у|на|google pay|apple pay)\\b", " ");
+        s = s.replaceAll("(?i)\\b(покупка|оплата|списання|списание|payment|purchase|успішна|успешна|сплачено|оплачено|в|у|на|google pay|apple pay)\\b", " ");
         return s.replaceAll("[·•|:,;]+", " ").replaceAll("\\s+", " ").trim();
     }
     static String merchant(String title, String text, boolean gpay) {
@@ -78,7 +78,7 @@ final class Parse {
     static String category(String merchant, String cats) {
         String m = merchant == null ? "" : merchant.toLowerCase();
         String want = "Другое";
-        for (String[] r : RULES) if (Pattern.compile("(?iU)" + r[1]).matcher(m).find()) { want = r[0]; break; }
+        for (String[] r : RULES) if (Pattern.compile("(?i)" + r[1]).matcher(m).find()) { want = r[0]; break; }
         try {
             JSONArray a = new JSONArray(cats == null || cats.isEmpty() ? "[]" : cats);
             String other = null;
