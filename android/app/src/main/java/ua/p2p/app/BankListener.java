@@ -73,9 +73,9 @@ public class BankListener extends NotificationListenerService {
             final String owner = Store.owner(this, key);
             if (!MONEY.matcher(all).find()) { Store.log(this, label, title + " " + text, "без суммы — пропущено"); return; }
             // одно и то же уведомление Android может показать несколько раз (обновление) — шлём один раз за 15 минут
-            String key = pkg + "|" + title + "|" + (TextUtils.isEmpty(big) ? text : big);
+            String dkey = pkg + "|" + title + "|" + (TextUtils.isEmpty(big) ? text : big);
             long now = System.currentTimeMillis();
-            synchronized (seen) { Long t = seen.get(key); if (t != null && now - t < 15 * 60000) return; seen.put(key, now); }
+            synchronized (seen) { Long t = seen.get(dkey); if (t != null && now - t < 15 * 60000) return; seen.put(dkey, now); }
             JSONObject j = new JSONObject().put("app", pkg).put("label", label).put("title", title).put("text", text)
                 .put("bigtext", big.equals(text) ? "" : big).put("sub", sub).put("ts", sbn.getPostTime()).put("owner", owner);
             ex.execute(() -> send(j, true));
