@@ -45,10 +45,12 @@ window.refresh = function(){
     (ST.battery ? '<p>Телефон не будет усыплять чтение уведомлений.</p>' : '<p>Чтобы уведомления не терялись ночью, разреши работу без экономии батареи.</p><button class="gh" onclick="AndroidP2P.askBattery()">Разрешить работу в фоне</button>');
   var bs = ST.banks || [];
   $('cBanks').innerHTML = '<h2>Банки на телефоне</h2>' + (bs.length ? bs.map(function(b, i){ return '<div class="bk"><span>' + esc(b.label) + '<small>' + esc(b.pkg) + '</small></span><div class="sw' + (b.on ? ' on' : '') + '" onclick="tog(' + i + ')"></div></div>'; }).join('') : '<p>Не нашёл банковских приложений.</p>') +
+    (bs.some(function(b){ return b.pkg === 'com.google.android.apps.walletnfcrel'; }) ? '<button class="gh" onclick="onlyGpay()">Только Google Pay</button><p>Google Pay видит оплаты телефоном (касанием) и онлайн через Google Pay — по всем картам сразу. Оплаты пластиковой картой и в приложениях банков он не видит.</p>' : '<p>Google Кошелёк не найден — установи его, если платишь телефоном.</p>') +
     '<p>Отправляются только уведомления с суммой в гривнах.</p>';
   var lg = ST.log || [];
   $('cLog').innerHTML = '<h2>Последние</h2>' + (lg.length ? lg.slice(0, 15).map(function(x){ return '<div class="lg"><i>' + ago(x.t) + ' · ' + esc(x.app) + '</i><br>' + esc(x.text) + '<br><b>' + esc(x.res) + '</b></div>'; }).join('') : '<p>Пока ничего не приходило.</p>');
 };
+function onlyGpay(){ (ST.banks || []).forEach(function(b){ AndroidP2P.setBank(b.pkg, b.pkg === 'com.google.android.apps.walletnfcrel'); }); refresh(); }
 function tog(i){ var b = ST.banks[i]; AndroidP2P.setBank(b.pkg, !b.on); refresh(); }
 function claim(){ var c = ($('code').value || '').replace(/\D/g, ''); if (c.length !== 6) { $('cRes').innerHTML = '<span class="err">Код — 6 цифр</span>'; return; } $('cRes').textContent = 'Подключаю…'; AndroidP2P.claim(c); }
 window.__apkClaim = function(r){ if (r && r.ok){ refresh(); if (!ST.access) setTimeout(function(){ $('cAcc').scrollIntoView({behavior:'smooth'}); }, 200); } else $('cRes').innerHTML = '<span class="err">' + esc((r && r.error) || 'Не получилось') + '</span>'; };

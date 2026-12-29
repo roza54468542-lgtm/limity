@@ -23,10 +23,11 @@ import java.util.regex.Pattern;
 
 /** Настройки телефона: токен, чей телефон, какие банки слушать, журнал. Всё хранится только на телефоне. */
 final class Store {
+    static final String GPAY = "com.google.android.apps.walletnfcrel";
     static final String DEF_URL = "https://limity-okx.roza54468542.workers.dev";
     static final String P2P_URL = "https://roza54468542-lgtm.github.io/limity/p2p/";
     /** банки по имени пакета или названию приложения */
-    static final Pattern BANK = Pattern.compile("(?iu)ftband|mono|privat|ap24|приват|oschad|ощад|fuib|pumb|пумб|sense|alfabank|abank|а-банк|otp|отп|izi|изи|raif|aval|райф|ukrsib|укрсиб|alliance|альянс|taskom|таском|globus|глобус|radabank|радабанк|novapay|ideabank|idea bank|ua\\.idea|profi|sportbank|спорт|bank|банк");
+    static final Pattern BANK = Pattern.compile("(?iu)walletnfcrel|google wallet|google pay|кошел|ftband|mono|privat|ap24|приват|oschad|ощад|fuib|pumb|пумб|sense|alfabank|abank|а-банк|otp|отп|izi|изи|raif|aval|райф|ukrsib|укрсиб|alliance|альянс|taskom|таском|globus|глобус|radabank|радабанк|novapay|ideabank|idea bank|ua\\.idea|profi|sportbank|спорт|bank|банк");
 
     static SharedPreferences p(Context c) { return c.getSharedPreferences("p2p", Context.MODE_PRIVATE); }
     static String url(Context c) { String u = p(c).getString("url", ""); return TextUtils.isEmpty(u) ? DEF_URL : u; }
@@ -71,7 +72,7 @@ final class Store {
                 String pkg = r.activityInfo.packageName, lb = r.loadLabel(pm).toString();
                 if (pkg.equals(c.getPackageName())) continue;
                 boolean like = BANK.matcher(pkg + " " + lb).find();
-                if (like || "1".equals(p(c).getString("bank:" + pkg, ""))) seen.put(lb.toLowerCase() + "|" + pkg, pkg + "|" + lb);
+                if (like || "1".equals(p(c).getString("bank:" + pkg, ""))) seen.put((pkg.equals(GPAY) ? "0" : "1") + lb.toLowerCase() + "|" + pkg, pkg + "|" + lb);
             }
             for (String v : seen.values()) {
                 String[] a = v.split("\\|", 2);
