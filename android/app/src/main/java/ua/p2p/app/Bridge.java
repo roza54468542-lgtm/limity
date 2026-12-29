@@ -28,11 +28,15 @@ final class Bridge {
                 .put("paired", Store.paired(a)).put("who", Store.who(a)).put("access", Store.access(a))
                 .put("battery", pm != null && pm.isIgnoringBatteryOptimizations(a.getPackageName()))
                 .put("banks", Store.banks(a)).put("log", new org.json.JSONArray(Store.logJson(a)))
-                .put("sms", Store.smsOn(a)).put("people", Store.people(a)).put("version", versionCode()).put("model", model()).toString();
+                .put("sms", Store.smsOn(a)).put("people", Store.people(a)).put("wBal", Store.p(a).getBoolean("w_bal", true)).put("wOrd", Store.p(a).getBoolean("w_ord", true)).put("wDay", Store.p(a).getBoolean("w_day", true)).put("widget", P2PWidget.has(a)).put("version", versionCode()).put("model", model()).toString();
         } catch (Exception e) { return "{}"; }
     }
     @JavascriptInterface public void pair(String token, String who, String url) { Store.pair(a, token, who, url); }
     @JavascriptInterface public void unpair() { Store.unpair(a); }
+    @JavascriptInterface public void setWidget(String k, boolean on) { Store.p(a).edit().putBoolean(k, on).apply(); P2PWidget.draw(a); P2PWidget.refresh(a); }
+    @JavascriptInterface public void addWidget() {
+        a.runOnUiThread(() -> { try { android.appwidget.AppWidgetManager m = a.getSystemService(android.appwidget.AppWidgetManager.class); if (m != null && m.isRequestPinAppWidgetSupported()) m.requestPinAppWidget(new android.content.ComponentName(a, P2PWidget.class), null, null); } catch (Exception ignored) {} });
+    }
     @JavascriptInterface public void setOwner(String key, String who) { Store.setOwner(a, key, who); }
     @JavascriptInterface public void setPeople(String json) { Store.setPeople(a, json); }
     @JavascriptInterface public void setSms(boolean on) { Store.setSms(a, on); }

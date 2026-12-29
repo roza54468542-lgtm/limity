@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); takeShare(i); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); w.saveState(b); }
-    @Override protected void onResume() { super.onResume(); w.onResume(); w.evaluateJavascript("window.__apkResume && window.__apkResume()", null); }
+    @Override protected void onResume() { super.onResume(); w.onResume(); w.evaluateJavascript("window.__apkResume && window.__apkResume()", null); P2PWidget.refresh(this); }
     @Override protected void onPause() { w.onPause(); super.onPause(); }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {

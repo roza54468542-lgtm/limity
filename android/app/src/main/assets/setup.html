@@ -27,6 +27,7 @@ input{width:100%;height:48px;border-radius:10px;border:1px solid var(--l);backgr
 <div class="card" id="cAcc"></div>
 <div class="card" id="cBat"></div>
 <div class="card" id="cBanks"></div>
+<div class="card" id="cWid"></div>
 <div class="card" id="cLog"></div>
 <button class="gh" onclick="AndroidP2P.openP2P()">← Открыть P2P</button>
 
@@ -51,6 +52,11 @@ window.refresh = function(){
     (bs.some(function(b){ return b.pkg === 'com.google.android.apps.walletnfcrel'; }) ? '<button class="gh" onclick="onlyGpay()">Только Google Pay</button><p>Google Pay видит оплаты телефоном (касанием) и онлайн через Google Pay — по всем картам сразу. Оплаты пластиковой картой и в приложениях банков он не видит.</p>' : '<p>Google Кошелёк не найден — установи его, если платишь телефоном.</p>') +
     '<div class="bk"><span>СМС от банков<small>ОТП, Укрсиб, Ощад и др. часто присылают операции СМС-кой</small></span><div class="sw' + (ST.sms ? ' on' : '') + '" onclick="AndroidP2P.setSms(' + !ST.sms + ');refresh()"></div></div>' +
     '<p>Отправляются только уведомления с суммой в гривнах.</p>';
+  $('cWid').innerHTML = '<h2>Виджет на главный экран' + (ST.widget ? '<span class="st ok">добавлен</span>' : '') + '</h2><p>Что показывать:</p>' +
+    [['w_bal', 'wBal', 'Баланс и онлайн', 'USDT на OKX и Bybit'], ['w_ord', 'wOrd', 'Ордера', 'Открытые и что сделать: оплатить / отпустить'], ['w_day', 'wDay', 'Итог дня', 'Сделки, оборот, профит, вилки']].map(function(x){
+      return '<div class="bk"><span>' + x[2] + '<small>' + x[3] + '</small></span><div class="sw' + (ST[x[1]] ? ' on' : '') + '" onclick="AndroidP2P.setWidget(\'' + x[0] + '\',' + !ST[x[1]] + ');refresh()"></div></div>'; }).join('') +
+    '<p>Кнопка «В онлайн / Выйти» всегда на виджете. Обновляется каждые 3 минуты и при открытии P2P; нажми на «обновлено …», чтобы обновить сразу.</p>' +
+    (ST.widget ? '' : '<button onclick="AndroidP2P.addWidget()">Добавить виджет на главный экран</button><p>Или: удержи палец на пустом месте главного экрана → Виджеты → P2P.</p>');
   var lg = ST.log || [];
   $('cLog').innerHTML = '<h2>Последние</h2>' + (lg.length ? lg.slice(0, 15).map(function(x){ return '<div class="lg"><i>' + ago(x.t) + ' · ' + esc(x.app) + '</i><br>' + esc(x.text) + '<br><b>' + esc(x.res) + '</b></div>'; }).join('') : '<p>Пока ничего не приходило.</p>');
 };

@@ -163,7 +163,7 @@ function phonesHtml2(){
   if (st){
     h += '<section class="card" style="margin:0"><h2>Этот телефон</h2>' + (st.paired ? '<p class="note" style="margin:0">Подключён: <b>' + esc(st.who) + '</b> · доступ к уведомлениям ' + (st.access ? '✅' : '❌ выключен') + '</p>' : '<p class="note" style="margin:0">Не подключён.</p>') +
       (st.paired ? '' : '<div class="fl">Чей это телефон (чьи карты в банках)</div><div class="chips">' + hs.map(function(x){ return '<button type="button" class="chip" data-phhere="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>') +
-      '<button type="button" class="btn sm ghost" data-phsetup style="margin-top:8px">Настроить уведомления на этом телефоне</button></section>';
+      '<button type="button" class="btn sm ghost" data-phsetup style="margin-top:8px">Уведомления и виджет на этом телефоне</button></section>';
   }
   h += '<section class="card" style="margin:0"><h2>Другой телефон (Настя, папа…)</h2><p class="note" style="margin:0">Установи там APK, открой «Уведомления банков» (на экране входа или долгим нажатием на значок) и введи код.</p><div class="chips">' +
     hs.map(function(x){ return '<button type="button" class="chip" data-phcode="' + esc(x) + '">Код для: ' + esc(x) + '</button>'; }).join('') + '</div>' +
