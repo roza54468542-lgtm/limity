@@ -1203,6 +1203,45 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 
 <script src="config.js"></script>
 <script>
+/* самолечение запуска: висит на загрузке дольше 10 с (при живом интернете) — приложение само чистит СВОЙ офлайн-кэш базы,
+   сервис-воркер и кэш файлов и перезапускается (как «удалить данные сайта», только для себя). Вход сохраняется.
+   Не помогло — второй раз чистит и сохранённый вход (нужно войти заново). Данные в облаке не трогаются. */
+(function(P){
+  var K = 'heal:' + P.proj + location.pathname, fresh = /[?&]fresh=/.test(location.search);
+  window.__FRESH = fresh;
+  if (fresh) try { history.replaceState(null, '', location.pathname + location.hash); } catch(e){}
+  var lvl = 0; try { lvl = +(sessionStorage.getItem(K) || 0); } catch(e){}
+  var scope = location.pathname.replace(/[^\/]*$/, '');
+  function splashOn(){ var s = document.getElementById('splash'); return !!(s && !s.hidden); }
+  function delDb(n){ return new Promise(function(r){ try { var q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = function(){ r(); }; } catch(e){ r(); } setTimeout(r, 2500); }); }
+  function heal(level){
+    try { sessionStorage.setItem(K, String(level)); } catch(e){}
+    var t = document.getElementById('splashTxt'); if (t) t.textContent = level >= 2 ? 'Чиню запуск ещё раз — потом войди заново…' : 'Загрузка зависла — чиню и перезапускаю…';
+    var jobs = [];
+    try { jobs.push(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return P.cache.test(k); }).map(function(k){ return caches.delete(k); })); })); } catch(e){}
+    try { jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.filter(function(r){ return new URL(r.scope).pathname === scope; }).map(function(r){ return r.unregister(); })); })); } catch(e){}
+    try { jobs.push((indexedDB.databases ? indexedDB.databases() : Promise.resolve(null)).then(function(ds){
+      var names = ds ? ds.map(function(d){ return d.name; }).filter(function(n){ return n && n.indexOf(P.proj) > -1; }) : ['firestore/[DEFAULT]/' + P.proj + '/main'];
+      if (level >= 2) names.push('firebaseLocalStorageDb');
+      return Promise.all(names.map(delDb));
+    })); } catch(e){}
+    Promise.race([Promise.all(jobs), new Promise(function(r){ setTimeout(r, 6000); })]).then(function(){ location.replace(scope + '?fresh=' + Date.now()); });
+  }
+  window.__appHeal = function(){ heal(Math.max(1, lvl + 1)); };
+  var since = 0, iv = setInterval(function(){
+    if (!splashOn()){ if (since || document.readyState === 'complete'){ clearInterval(iv); try { sessionStorage.removeItem(K); } catch(e){} } return; }
+    if (!(window.firebase && firebase.apps && firebase.apps.length)) return;   // ждём, пока загрузится сам Firebase (медленный интернет — не повод чистить)
+    if (!since) since = Date.now();
+    if (navigator.onLine === false){ since = Date.now(); return; }
+    if (Date.now() - since < (fresh ? 15000 : 10000)) return;
+    clearInterval(iv);
+    if (lvl < 2) return heal(lvl + 1);
+    var t = document.getElementById('splashTxt'); if (t) t.textContent = 'Не запускается даже после починки. Закрой все вкладки и приложения с этого сайта и открой снова.';
+  }, 1000);
+})({proj:'limity-48c30', cache:/^(limity|p2p)-/});
+</script>
+
+<script>
 /* аварийная кнопка: чистим кэш, офлайн-базу и сервис-воркер этого приложения. Данные в облаке не трогаются. */
 window.limFix = function(){
   var b = document.getElementById('splashFix'); if (b){ b.disabled = true; b.textContent = 'Чищу…'; }
@@ -4558,7 +4597,7 @@ else {
       firebase.initializeApp(CFG.firebase);
       var db = firebase.firestore();
       // офлайн-кэш базы не должен блокировать запуск: ждём максимум 2,5 секунды. После «Очистить кэш» — без него.
-      var fresh = /fresh=/.test(location.search);
+      var fresh = !!window.__FRESH || /fresh=/.test(location.search);
       if (fresh) try { history.replaceState(null, '', location.pathname); } catch(e){}
       var pers = fresh ? Promise.resolve() : Promise.race([db.enablePersistence({synchronizeTabs:true}).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
       pers.then(function(){
