@@ -37,6 +37,9 @@ jobs:
           "$BT/d8" --min-api 26 --output w/d w/c/*.class
           cp w/d/classes.dex w/P2P-band/launch.dex; cp p2p-band.rpk band/win/install.ps1 band/win/Install.bat w/P2P-band/
           pwsh -NoProfile -Command '$e=$null; [void][Management.Automation.Language.Parser]::ParseFile("w/P2P-band/install.ps1",[ref]$null,[ref]$e); if($e){$e; exit 1}'
+          { cat band/phone/run.sh; echo '#DEX#'; base64 -w 100 w/d/classes.dex; echo '#end#'; echo '#RPK#'; base64 -w 100 p2p-band.rpk; echo '#end#'; } > p2p-band.txt
+          for k in DEX RPK; do sed -n "/^#$k#\$/,/^#end#\$/p" p2p-band.txt | grep -v '^#' | base64 -d > w/$k; done
+          cmp w/DEX w/d/classes.dex && cmp w/RPK p2p-band.rpk && sh -n band/phone/run.sh
           (cd w && zip -qr ../P2P-band-windows.zip P2P-band)
       - uses: softprops/action-gh-release@v2
         with:
@@ -46,4 +49,5 @@ jobs:
           files: |
             p2p-band.rpk
             P2P-band-windows.zip
+            p2p-band.txt
           make_latest: false
