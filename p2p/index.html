@@ -1118,6 +1118,8 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .ph-log{display:flex;flex-direction:column;gap:1px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}.ph-log small{color:var(--muted);font-size:11.5px}.ph-log b{font-size:12px;font-weight:600}
 #sPh .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ph-dl{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}
+html.apk,html.apk body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:pan-x pan-y}
+html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html.apk label,html.apk small{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 </style>
 </head>
@@ -5801,7 +5803,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '1ff68629f7', UPD_WAIT = false;
+var P2P_BUILD = '07fe64c95c', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -5857,6 +5859,8 @@ document.addEventListener('click', function(e){
 });
 if (APK){
   document.documentElement.classList.add('apk');
+  // как у обычного приложения: без масштабирования щипком, без синей вспышки при нажатии, без выделения текста кнопок
+  (function(){ var m = document.querySelector('meta[name=viewport]'); if (m) m.setAttribute('content', 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'); })();
   // «Назад» на Android: закрыть окно → выйти из раздела → на главную; на главной — свернуть приложение
   window.__apkBack = function(){
     if (document.querySelector('.sheet.on')){ closeSheet(); return true; }

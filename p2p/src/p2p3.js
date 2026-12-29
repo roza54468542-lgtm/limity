@@ -194,6 +194,8 @@ document.addEventListener('click', function(e){
 });
 if (APK){
   document.documentElement.classList.add('apk');
+  // как у обычного приложения: без масштабирования щипком, без синей вспышки при нажатии, без выделения текста кнопок
+  (function(){ var m = document.querySelector('meta[name=viewport]'); if (m) m.setAttribute('content', 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'); })();
   // «Назад» на Android: закрыть окно → выйти из раздела → на главную; на главной — свернуть приложение
   window.__apkBack = function(){
     if (document.querySelector('.sheet.on')){ closeSheet(); return true; }

@@ -316,3 +316,5 @@
 .ph-log{display:flex;flex-direction:column;gap:1px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}.ph-log small{color:var(--muted);font-size:11.5px}.ph-log b{font-size:12px;font-weight:600}
 #sPh .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ph-dl{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}
+html.apk,html.apk body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:pan-x pan-y}
+html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html.apk label,html.apk small{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

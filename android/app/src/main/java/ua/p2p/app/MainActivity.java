@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
         w = new WebView(this);
         w.setBackgroundColor(Color.parseColor("#0b0d10"));
         setContentView(w);
+        w.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        w.setHapticFeedbackEnabled(true);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -46,6 +48,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setSupportMultipleWindows(false);
         s.setTextZoom(100);
+        s.setSupportZoom(false); s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false);
         s.setUserAgentString(s.getUserAgentString() + " P2PApk/" + new Bridge(this, w).versionCode());
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         w.addJavascriptInterface(new Bridge(this, w), "AndroidP2P");
