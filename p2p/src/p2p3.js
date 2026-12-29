@@ -180,7 +180,7 @@ document.addEventListener('click', function(e){
   if (t.hasAttribute('data-phsetup')){ if (APK) APK.openSetup(); return; }
   if (t.hasAttribute('data-phhere')){
     var who = t.getAttribute('data-phhere'); t.disabled = true;
-    okxReq('/dev/new', {who:who, name:APK.model()}).then(function(r){ APK.pair(r.token, r.who, String((S.set || {}).okxUrl || '').replace(/\/+$/, '')); toast('📱 Телефон подключён: ' + r.who); vib(15); openPhones(); var st = apkSt(); if (st && !st.access) setTimeout(function(){ APK.openSetup(); }, 600); }).catch(function(err){ toast(err.message, 6000); t.disabled = false; });
+    okxReq('/dev/new', {who:who, name:APK.model()}).then(function(r){ APK.pair(r.token, r.who, String((S.set || {}).okxUrl || '').replace(/\/+$/, '')); try { APK.setPeople && APK.setPeople(JSON.stringify(r.people || phHolders())); } catch(x){} toast('📱 Телефон подключён: ' + r.who); vib(15); openPhones(); var st = apkSt(); if (st && !st.access) setTimeout(function(){ APK.openSetup(); }, 600); }).catch(function(err){ toast(err.message, 6000); t.disabled = false; });
     return;
   }
   if (t.hasAttribute('data-phcode')){
@@ -202,6 +202,7 @@ if (APK){
     if (S.view && S.view !== 'home'){ var v0 = S.view, p0 = S.person; document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); if (S.view === v0 && S.person === p0) go('home'); return true; }
     return false;
   };
+  setTimeout(function(){ try { var st = apkSt(); if (st && st.paired && APK.setPeople && (S.cards || []).length) APK.setPeople(JSON.stringify(phHolders())); } catch(x){} }, 4000);
   window.__apkResume = function(){ if ($('#sPh') && $('#sPh').classList.contains('on')) phRender(); };
   // экран входа: телефон помощника — только уведомления банков, без входа в P2P
   (function(){ var lg = document.getElementById('login'); if (!lg) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.style.marginTop = '14px'; b.textContent = '📱 Это телефон помощника — подключить уведомления банков'; b.onclick = function(){ APK.openSetup(); }; (lg.querySelector('form') || lg).appendChild(b); })();

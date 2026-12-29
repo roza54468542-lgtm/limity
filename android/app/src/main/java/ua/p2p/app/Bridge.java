@@ -28,11 +28,13 @@ final class Bridge {
                 .put("paired", Store.paired(a)).put("who", Store.who(a)).put("access", Store.access(a))
                 .put("battery", pm != null && pm.isIgnoringBatteryOptimizations(a.getPackageName()))
                 .put("banks", Store.banks(a)).put("log", new org.json.JSONArray(Store.logJson(a)))
-                .put("sms", Store.smsOn(a)).put("version", versionCode()).put("model", model()).toString();
+                .put("sms", Store.smsOn(a)).put("people", Store.people(a)).put("version", versionCode()).put("model", model()).toString();
         } catch (Exception e) { return "{}"; }
     }
     @JavascriptInterface public void pair(String token, String who, String url) { Store.pair(a, token, who, url); }
     @JavascriptInterface public void unpair() { Store.unpair(a); }
+    @JavascriptInterface public void setOwner(String key, String who) { Store.setOwner(a, key, who); }
+    @JavascriptInterface public void setPeople(String json) { Store.setPeople(a, json); }
     @JavascriptInterface public void setSms(boolean on) { Store.setSms(a, on); }
     @JavascriptInterface public void setBank(String pkg, boolean on) { Store.setBank(a, pkg, on); }
     @JavascriptInterface public void openSetup() { a.runOnUiThread(() -> a.startActivity(new Intent(a, SetupActivity.class))); }
@@ -62,7 +64,7 @@ final class Bridge {
                 String body = new JSONObject().put("code", code).put("model", model()).toString();
                 res = Store.post(Store.DEF_URL + "/dev/claim", body, null);
                 JSONObject j = new JSONObject(res);
-                if (j.optBoolean("ok")) Store.pair(a, j.getString("token"), j.optString("who"), Store.DEF_URL);
+                if (j.optBoolean("ok")) { Store.pair(a, j.getString("token"), j.optString("who"), Store.DEF_URL); if (j.has("people")) Store.setPeople(a, j.getJSONArray("people").toString()); }
             } catch (Exception e) { res = "{\"ok\":false,\"error\":" + JSONObject.quote("Нет связи: " + e.getMessage()) + "}"; }
             final String out = res;
             a.runOnUiThread(() -> w.evaluateJavascript("window.__apkClaim && window.__apkClaim(" + out + ")", null));

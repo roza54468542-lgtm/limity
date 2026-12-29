@@ -18,6 +18,7 @@ input{width:100%;height:48px;border-radius:10px;border:1px solid var(--l);backgr
 .sw.on{background:var(--ok)}.sw.on::after{left:21px}
 .lg{font-size:12.5px;padding:8px 0;border-top:1px solid var(--l)}.lg:first-of-type{border-top:0}.lg i{color:var(--mu);font-style:normal}
 .err{color:var(--da)}
+.own{width:auto;height:30px;margin:6px 0 0;padding:0 12px;border-radius:8px;background:var(--s2);color:var(--ink);border:1px solid var(--l);font:600 13px system-ui}
 </style></head><body>
 <h1>📱 Уведомления банков</h1>
 <p class="sub">Покупки по картам с этого телефона сами записываются в прогрев и уменьшают баланс карты. Другие уведомления телефона никуда не отправляются.</p>
@@ -44,7 +45,9 @@ window.refresh = function(){
   $('cBat').innerHTML = '<h2>Работа в фоне<span class="st ' + (ST.battery ? 'ok">без ограничений' : 'wa">может засыпать') + '</span></h2>' +
     (ST.battery ? '<p>Телефон не будет усыплять чтение уведомлений.</p>' : '<p>Чтобы уведомления не терялись ночью, разреши работу без экономии батареи.</p><button class="gh" onclick="AndroidP2P.askBattery()">Разрешить работу в фоне</button>');
   var bs = ST.banks || [];
-  $('cBanks').innerHTML = '<h2>Банки на телефоне</h2>' + (bs.length ? bs.map(function(b, i){ return '<div class="bk"><span>' + esc(b.label) + '<small>' + esc(b.pkg) + '</small></span><div class="sw' + (b.on ? ' on' : '') + '" onclick="tog(' + i + ')"></div></div>'; }).join('') : '<p>Не нашёл банковских приложений.</p>') +
+  var ppl = ST.people || [], many = ppl.length > 1;
+  $('cBanks').innerHTML = '<h2>Банки на телефоне</h2>' + (many ? '<p>Если здесь банки других людей (мама, Ваня), нажми на имя у приложения и выбери, чьё оно — покупки и переводы пойдут на его карты.</p>' : '') +
+    (bs.length ? bs.map(function(b, i){ return '<div class="bk"><span>' + esc(b.label) + '<small>' + esc(b.pkg || 'СМС от банка') + '</small>' + (many && ST.paired ? '<button class="own" onclick="own(' + i + ')">👤 ' + esc(b.owner || ST.who) + '</button>' : '') + '</span>' + (b.sms ? '' : '<div class="sw' + (b.on ? ' on' : '') + '" onclick="tog(' + i + ')"></div>') + '</div>'; }).join('') : '<p>Не нашёл банковских приложений.</p>') +
     (bs.some(function(b){ return b.pkg === 'com.google.android.apps.walletnfcrel'; }) ? '<button class="gh" onclick="onlyGpay()">Только Google Pay</button><p>Google Pay видит оплаты телефоном (касанием) и онлайн через Google Pay — по всем картам сразу. Оплаты пластиковой картой и в приложениях банков он не видит.</p>' : '<p>Google Кошелёк не найден — установи его, если платишь телефоном.</p>') +
     '<div class="bk"><span>СМС от банков<small>ОТП, Укрсиб, Ощад и др. часто присылают операции СМС-кой</small></span><div class="sw' + (ST.sms ? ' on' : '') + '" onclick="AndroidP2P.setSms(' + !ST.sms + ');refresh()"></div></div>' +
     '<p>Отправляются только уведомления с суммой в гривнах.</p>';
@@ -52,6 +55,7 @@ window.refresh = function(){
   $('cLog').innerHTML = '<h2>Последние</h2>' + (lg.length ? lg.slice(0, 15).map(function(x){ return '<div class="lg"><i>' + ago(x.t) + ' · ' + esc(x.app) + '</i><br>' + esc(x.text) + '<br><b>' + esc(x.res) + '</b></div>'; }).join('') : '<p>Пока ничего не приходило.</p>');
 };
 function onlyGpay(){ (ST.banks || []).forEach(function(b){ AndroidP2P.setBank(b.pkg, b.pkg === 'com.google.android.apps.walletnfcrel'); }); refresh(); }
+function own(i){ var b = ST.banks[i], p = ST.people || [], k = p.indexOf(b.owner || ST.who); AndroidP2P.setOwner(b.key, p[(k + 1) % p.length]); refresh(); }
 function tog(i){ var b = ST.banks[i]; AndroidP2P.setBank(b.pkg, !b.on); refresh(); }
 function claim(){ var c = ($('code').value || '').replace(/\D/g, ''); if (c.length !== 6) { $('cRes').innerHTML = '<span class="err">Код — 6 цифр</span>'; return; } $('cRes').textContent = 'Подключаю…'; AndroidP2P.claim(c); }
 window.__apkClaim = function(r){ if (r && r.ok){ refresh(); if (!ST.access) setTimeout(function(){ $('cAcc').scrollIntoView({behavior:'smooth'}); }, 200); } else $('cRes').innerHTML = '<span class="err">' + esc((r && r.error) || 'Не получилось') + '</span>'; };

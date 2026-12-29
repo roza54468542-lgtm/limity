@@ -40,6 +40,16 @@ final class Store {
         if (!TextUtils.isEmpty(url)) e.putString("url", url.replaceAll("/+$", ""));
         e.apply();
     }
+    /** люди с картами (для выбора, чей банк на этом телефоне) */
+    static void setPeople(Context c, String json) { if (json != null && json.startsWith("[")) p(c).edit().putString("people", json).apply(); }
+    static JSONArray people(Context c) { try { JSONArray a = new JSONArray(p(c).getString("people", "[]")); String w = who(c); boolean has = false; for (int i = 0; i < a.length(); i++) if (w.equals(a.getString(i))) has = true; if (!has && !TextUtils.isEmpty(w)) { JSONArray b = new JSONArray(); b.put(w); for (int i = 0; i < a.length(); i++) b.put(a.get(i)); return b; } return a; } catch (Exception e) { return new JSONArray(); } }
+    /** чьё приложение: ключ — пакет@пользователь (клоны одного банка различаются) или sms:отправитель */
+    static String owner(Context c, String key) { String o = p(c).getString("owner:" + key, ""); return TextUtils.isEmpty(o) ? who(c) : o; }
+    static void setOwner(Context c, String key, String o) { p(c).edit().putString("owner:" + key, o).apply(); }
+    /** клоны и СМС-отправители, которые уже присылали уведомления — чтобы их можно было выбрать в списке */
+    static synchronized void seen(Context c, String key, String label) {
+        try { JSONObject o = new JSONObject(p(c).getString("seen", "{}")); if (!o.has(key)) { o.put(key, label); p(c).edit().putString("seen", o.toString()).apply(); } } catch (Exception ignored) {}
+    }
     static void unpair(Context c) { p(c).edit().remove("token").remove("who").apply(); }
 
     static boolean access(Context c) {
@@ -78,7 +88,15 @@ final class Store {
             }
             for (String v : seen.values()) {
                 String[] a = v.split("\\|", 2);
-                out.put(new JSONObject().put("pkg", a[0]).put("label", a[1]).put("on", bankOn(c, a[0], a[1])));
+                String key = a[0] + "@0";
+                out.put(new JSONObject().put("pkg", a[0]).put("key", key).put("label", a[1]).put("on", bankOn(c, a[0], a[1])).put("owner", owner(c, key)));
+            }
+            JSONObject sn = new JSONObject(p(c).getString("seen", "{}"));
+            java.util.Iterator<String> it = sn.keys();
+            while (it.hasNext()) {
+                String key = it.next(); if (key.endsWith("@0")) continue;
+                String pkg = key.startsWith("sms:") ? "" : key.substring(0, key.lastIndexOf('@'));
+                out.put(new JSONObject().put("pkg", pkg).put("key", key).put("label", sn.optString(key) + (key.startsWith("sms:") ? " (СМС)" : " (2-е приложение)")).put("on", pkg.isEmpty() ? smsOn(c) : bankOn(c, pkg, "")).put("owner", owner(c, key)).put("sms", key.startsWith("sms:")));
             }
         } catch (Exception ignored) {}
         return out;

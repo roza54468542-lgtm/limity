@@ -64,17 +64,20 @@ public class BankListener extends NotificationListenerService {
             if (lines != null && lines.length > 0 && TextUtils.isEmpty(big)) { StringBuilder sb = new StringBuilder(); for (CharSequence l : lines) sb.append(l).append('\n'); big = sb.toString().trim(); }
             String all = title + " " + text + " " + big + " " + sub;
             String label = Store.label(this, pkg);
+            String key = pkg + "@" + sbn.getUser().hashCode();   // клон банка (второе приложение) — другой пользователь
             if (SMS.contains(pkg)) {   // СМС: отправитель — банк?
                 if (!Store.smsOn(this) || !Store.BANK.matcher(title).find()) return;
-                label = title;
+                label = title; key = "sms:" + title;
             } else if (!Store.bankOn(this, pkg, label)) return;
+            if (!key.endsWith("@0")) Store.seen(this, key, label);
+            final String owner = Store.owner(this, key);
             if (!MONEY.matcher(all).find()) { Store.log(this, label, title + " " + text, "без суммы — пропущено"); return; }
             // одно и то же уведомление Android может показать несколько раз (обновление) — шлём один раз за 15 минут
             String key = pkg + "|" + title + "|" + (TextUtils.isEmpty(big) ? text : big);
             long now = System.currentTimeMillis();
             synchronized (seen) { Long t = seen.get(key); if (t != null && now - t < 15 * 60000) return; seen.put(key, now); }
             JSONObject j = new JSONObject().put("app", pkg).put("label", label).put("title", title).put("text", text)
-                .put("bigtext", big.equals(text) ? "" : big).put("sub", sub).put("ts", sbn.getPostTime());
+                .put("bigtext", big.equals(text) ? "" : big).put("sub", sub).put("ts", sbn.getPostTime()).put("owner", owner);
             ex.execute(() -> send(j, true));
         } catch (Exception ignored) {}
     }
@@ -82,7 +85,7 @@ public class BankListener extends NotificationListenerService {
     private static String str(CharSequence c) { return c == null ? "" : c.toString().trim(); }
 
     private void send(JSONObject j, boolean queueOnFail) {
-        String what = j.optString("label") + ": " + j.optString("title") + " " + j.optString("text");
+        String what = (j.optString("owner").isEmpty() || j.optString("owner").equals(Store.who(this)) ? "" : "[" + j.optString("owner") + "] ") + j.optString("label") + ": " + j.optString("title") + " " + j.optString("text");
         try {
             String r = Store.post(Store.url(this) + "/hook", j.toString(), Store.token(this));
             JSONObject o = new JSONObject(r);
