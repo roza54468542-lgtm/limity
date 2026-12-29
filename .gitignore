@@ -1,5 +1,7 @@
+*.keystore
+android-fin/.gradle/
+android-fin/app/build/
+android-fin/build/
 android/.gradle/
-android/build/
 android/app/build/
-android/local.properties
-android/*.keystore
+android/build/

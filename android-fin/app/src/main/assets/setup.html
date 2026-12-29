@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Уведомления банков</title>
+<style>
+:root{--bg:#0D1017;--s:#14171c;--s2:#1b1f26;--l:#262b33;--ink:#eef1f5;--mu:#8b93a1;--ac:#4f8cff;--ok:#2fbf71;--wa:#f0b429;--da:#ef4b4b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:18px 16px 40px}
+h1{font-size:22px;margin:4px 0 4px}.sub{color:var(--mu);margin:0 0 16px;font-size:13.5px}
+.card{background:var(--s);border:1px solid var(--l);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-left:auto}.st.ok{color:var(--ok);background:rgba(47,191,113,.12)}.st.no{color:var(--da);background:rgba(239,75,75,.12)}.st.wa{color:var(--wa);background:rgba(240,180,41,.12)}
+p{margin:6px 0;color:var(--mu);font-size:13.5px}b{color:var(--ink)}
+button{width:100%;height:44px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:600 15px system-ui;margin-top:8px}
+button.gh{background:var(--s2);color:var(--ink);border:1px solid var(--l)}
+input{width:100%;height:48px;border-radius:10px;border:1px solid var(--l);background:var(--bg);color:var(--ink);font:700 22px/1 monospace;text-align:center;letter-spacing:6px}
+.bk{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--l)}.bk:first-of-type{border-top:0}
+.bk span{flex:1}.bk small{display:block;color:var(--mu);font-size:11.5px}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--l);position:relative;flex:none}.sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--ok)}.sw.on::after{left:21px}
+.lg{font-size:12.5px;padding:8px 0;border-top:1px solid var(--l)}.lg:first-of-type{border-top:0}.lg i{color:var(--mu);font-style:normal}
+.err{color:var(--da)}
+</style></head><body>
+<h1>📱 Уведомления банков</h1>
+<p class="sub">Покупки по картам и через Google Pay сами записываются в «Финансы» как траты — категория по магазину. Переводы, пополнения и коды не трогаются, другие уведомления телефона никуда не уходят.</p>
+<div class="card" id="cAcc"></div>
+<div class="card" id="cMe"></div>
+<div class="card" id="cBat"></div>
+<div class="card" id="cBanks"></div>
+<div class="card" id="cLog"></div>
+<button class="gh" onclick="AndroidFin.openApp()">← Открыть «Финансы»</button>
+<script>
+var $ = function(id){ return document.getElementById(id); }, ST = {};
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function ago(t){ var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : new Date(t).toLocaleDateString('ru'); }
+function money(k){ return (k / 100).toLocaleString('ru', {minimumFractionDigits: k % 100 ? 2 : 0, maximumFractionDigits: 2}) + ' ₴'; }
+window.refresh = function(){
+  try { ST = JSON.parse(AndroidFin.status()); } catch(e){ ST = {}; }
+  $('cMe').innerHTML = ST.signed
+    ? '<h2>Траты пишутся на<span class="st ok">' + esc(ST.name || ST.email) + '</span></h2><p>Вход из «Финансов»: ' + esc(ST.email) + '. Другой человек на этом телефоне — выйди и войди в «Финансах» под его почтой.</p>' +
+      '<div class="bk"><span>Записывать траты автоматически<small>' + (ST.on ? 'включено' : 'выключено — уведомления не читаются') + '</small></span><div class="sw' + (ST.on ? ' on' : '') + '" onclick="AndroidFin.setOn(' + !ST.on + ');refresh()"></div></div>' +
+      (ST.queue ? '<p>⏳ Ждут отправки: ' + ST.queue + ' — уйдут, когда будет интернет.</p>' : '')
+    : '<h2>Вход<span class="st no">не выполнен</span></h2><p>Открой «Финансы» и войди своей почтой — после этого траты пойдут сами.</p><button onclick="AndroidFin.openApp()">Открыть «Финансы»</button>';
+  $('cAcc').innerHTML = '<h2>Доступ к уведомлениям<span class="st ' + (ST.access ? 'ok">включён' : 'no">выключен') + '</span></h2>' +
+    (ST.access ? '<p>Приложение видит уведомления. Читает только включённые ниже банки.</p>' :
+    '<p>Включи «Финансы: уведомления банков» в списке.</p><p>Если переключатель серый («ограниченная настройка»): <b>сведения о приложении</b> → ⋮ вверху справа → <b>Разрешить ограниченные настройки</b>, и вернись сюда.</p><button onclick="AndroidFin.openAccess()">Открыть доступ к уведомлениям</button><button class="gh" onclick="AndroidFin.openAppInfo()">Сведения о приложении</button>');
+  $('cBat').innerHTML = '<h2>Работа в фоне<span class="st ' + (ST.battery ? 'ok">без ограничений' : 'wa">может засыпать') + '</span></h2>' +
+    (ST.battery ? '<p>Телефон не будет усыплять чтение уведомлений.</p>' : '<p>Чтобы траты не терялись, разреши работу без экономии батареи.</p><button class="gh" onclick="AndroidFin.askBattery()">Разрешить работу в фоне</button>');
+  var bs = ST.banks || [];
+  $('cBanks').innerHTML = '<h2>Банки на телефоне</h2>' + (bs.length ? bs.map(function(b, i){ return '<div class="bk"><span>' + esc(b.label) + '<small>' + esc(b.pkg) + '</small></span><div class="sw' + (b.on ? ' on' : '') + '" onclick="tog(' + i + ')"></div></div>'; }).join('') : '<p>Не нашёл банковских приложений.</p>') +
+    (bs.some(function(b){ return b.pkg === 'com.google.android.apps.walletnfcrel'; }) ? '<button class="gh" onclick="onlyGpay()">Только Google Pay</button><p>Google Pay видит оплаты телефоном и онлайн через Google Pay — по всем картам. Оплату пластиковой картой не видит. Если включены и банки, одна покупка не запишется дважды.</p>' : '');
+  var lg = ST.log || [];
+  $('cLog').innerHTML = '<h2>Последние траты</h2>' + (lg.length ? lg.slice(0, 20).map(function(x){ return '<div class="lg"><i>' + ago(x.t) + ' · ' + esc(x.app) + '</i><br><b>' + money(x.kop || 0) + '</b> · ' + esc(x.note) + '<br>' + esc(x.res) +
+    (x.id && !x.del && /записано/.test(x.res || '') ? ' <a href="#" onclick="undo(\'' + esc(x.id) + '\');return false" style="color:var(--da);margin-left:6px">удалить</a>' : '') + '</div>'; }).join('') : '<p>Пока ничего не записано.</p>');
+};
+function tog(i){ var b = ST.banks[i]; AndroidFin.setBank(b.pkg, !b.on); refresh(); }
+function onlyGpay(){ (ST.banks || []).forEach(function(b){ AndroidFin.setBank(b.pkg, b.pkg === 'com.google.android.apps.walletnfcrel'); }); refresh(); }
+function undo(id){ if (confirm('Удалить эту трату из «Финансов»?')) AndroidFin.undo(id); }
+window.__finUndo = function(ok){ if (!ok) alert('Не получилось удалить — удали в «Финансах» вручную'); refresh(); };
+refresh();
+</script>
+</body></html>

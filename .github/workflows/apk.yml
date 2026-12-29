@@ -2,7 +2,7 @@ name: APK
 on:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/apk.yml']
+    paths: ['android/**', 'android-fin/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -28,11 +28,15 @@ jobs:
       - name: Сборка
         env:
           P2P_KEYSTORE_FILE: ${{ runner.temp }}/p2p.keystore
-        run: gradle -p android assembleRelease --no-daemon --stacktrace
+        run: |
+          gradle -p android assembleRelease --no-daemon --stacktrace
+          gradle -p android-fin assembleRelease --no-daemon --stacktrace
       - name: Переименовать
-        run: cp android/app/build/outputs/apk/release/app-release.apk p2p.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk p2p.apk
+          cp android-fin/app/build/outputs/apk/release/app-release.apk finansy.apk
       - uses: actions/upload-artifact@v4
-        with: { name: p2p-apk, path: p2p.apk }
+        with: { name: apks, path: '*.apk' }
       - name: Релиз «apk» (постоянная ссылка)
         if: env.NO_RELEASE != '1'
         uses: softprops/action-gh-release@v2
@@ -42,3 +46,12 @@ jobs:
           body: "Скачать: p2p.apk ниже. Обновление ставится поверх старой версии."
           files: p2p.apk
           make_latest: true
+      - name: Релиз «finansy-apk»
+        if: env.NO_RELEASE != '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: finansy-apk
+          name: Финансы для Android
+          body: "Скачать: finansy.apk ниже. Обновление ставится поверх старой версии."
+          files: finansy.apk
+          make_latest: false
