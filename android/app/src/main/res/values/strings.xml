@@ -2,4 +2,8 @@
 <resources>
     <string name="sc_banks">Уведомления банков</string>
     <string name="w_desc">Баланс USDT, онлайн, открытые ордера и итог дня</string>
+    <string name="w_profit">Профит за сегодня</string>
+    <string name="w_balance">USDT на OKX и Bybit</string>
+    <string name="w_orders">Открытые ордера</string>
+    <string name="w_online">Онлайн: касание — в онлайн / выйти</string>
 </resources>

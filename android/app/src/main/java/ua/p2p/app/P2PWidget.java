@@ -39,7 +39,8 @@ public class P2PWidget extends AppWidgetProvider {
         }
     }
 
-    static boolean has(Context c) { int[] ids = AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, P2PWidget.class)); return ids != null && ids.length > 0; }
+    static boolean big(Context c) { int[] ids = AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, P2PWidget.class)); return ids != null && ids.length > 0; }
+    static boolean has(Context c) { return big(c) || WSmall.any(c); }
     static JSONObject cached(Context c) { try { return new JSONObject(Store.p(c).getString("w_data", "{}")); } catch (Exception e) { return new JSONObject(); } }
 
     /** загрузить свежие данные с сервера и перерисовать (в фоне) */
@@ -61,6 +62,7 @@ public class P2PWidget extends AppWidgetProvider {
     static String num(double v) { return (v == Math.floor(v) ? String.format(Locale.US, "%,.0f", v) : String.format(Locale.US, "%,.2f", v)).replace(',', ' '); }
 
     static void draw(Context c) {
+        WSmall.drawAll(c);
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, P2PWidget.class));
         if (ids == null || ids.length == 0) return;
