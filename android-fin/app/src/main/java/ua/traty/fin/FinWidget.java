@@ -38,7 +38,7 @@ public class FinWidget extends AppWidgetProvider {
 
     /* ---------- настройки ---------- */
     static JSONObject cfg(Context c, int id) {
-        JSONObject j; try { j = new JSONObject(Store.p(c).getString("wcfg:" + id, "{}")); } catch (Exception e) { j = new JSONObject(); }
+        JSONObject j; try { j = new JSONObject(Store.p(c).getString("wcfg:" + id, Store.p(c).getString("wcfg:0", "{}"))); } catch (Exception e) { j = new JSONObject(); }
         try {
             JSONArray in = j.optJSONArray("blocks"), out = new JSONArray(); Set<String> known = new HashSet<>(Arrays.asList(BLOCKS)), seen = new HashSet<>();
             if (in != null) for (int i = 0; i < in.length(); i++) { JSONObject b = in.optJSONObject(i); if (b != null && known.contains(b.optString("id")) && seen.add(b.optString("id"))) out.put(b); }
