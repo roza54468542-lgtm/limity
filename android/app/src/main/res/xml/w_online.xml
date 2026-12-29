@@ -3,4 +3,4 @@
     android:minWidth="110dp" android:minHeight="40dp" android:targetCellWidth="2" android:targetCellHeight="1"
     android:minResizeWidth="90dp" android:minResizeHeight="40dp" android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000" android:initialLayout="@layout/wsmall" android:previewLayout="@layout/wsmall"
-    android:description="@string/w_online" android:widgetCategory="home_screen" />
+    android:description="@string/w_online" android:widgetCategory="home_screen|keyguard" />

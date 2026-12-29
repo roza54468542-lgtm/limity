@@ -6,8 +6,8 @@ android {
         applicationId 'ua.p2p.app'
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName '1.7'
+        versionCode 9
+        versionName '1.8'
     }
     // постоянная подпись: обновления ставятся поверх старой версии без удаления
     // постоянная подпись берётся из секретов GitHub (P2P_KEYSTORE, P2P_KEY_PASS) — ключа в репозитории нет
