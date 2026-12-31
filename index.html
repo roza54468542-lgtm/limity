@@ -3761,7 +3761,9 @@ function computeProfit(deals, start){
     g.sells.forEach(function(d){ sU += d.u; sQ += d.q; });
     g.carryQ = q; g.carryAvg = q > 0 ? avg : null;
     var den = q + bQ;
-    var cost = den > 1e-9 ? (q * avg + bU) / den : lastCost;   // средняя покупки с учётом остатка
+    var mix = den > 1e-9 ? (q * avg + bU) / den : lastCost;    // средняя всего запаса (для остатка)
+    // профит дня: продал сегодня по средней продажи − купил сегодня по средней покупки; нет покупок сегодня — по цене запаса
+    var cost = bQ > 1e-9 ? bU / bQ : mix;
     var aSell = sQ > 0 ? sU / sQ : null;
     g.bU = bU; g.bQ = bQ; g.sU = sU; g.sQ = sQ;
     g.avgBuyDay = bQ > 0 ? bU / bQ : null;       // только сегодняшние покупки
@@ -3773,7 +3775,7 @@ function computeProfit(deals, start){
     g.n = g.buys.length + g.sells.length;
     g.sells.forEach(function(d){ sale[d.id] = cost !== null ? d.u - cost * d.q : 0; });
     var nq = q + bQ - sQ; g.over = nq < -1e-6 ? -nq : 0; if (nq < 0) nq = 0;
-    q = nq; if (cost !== null){ avg = cost; lastCost = cost; }
+    q = nq; if (mix !== null){ avg = mix; lastCost = mix; }
     g.restQ = q; g.restAvg = q > 0 ? avg : null;
     g.forkP = 0; g.forkQ = 0; g.forkN = 0;
   });
@@ -4143,7 +4145,7 @@ function vHome(){
     '</section>';
   // детали дня
   h += '<div class="kpis">' +
-    '<div class="kpi"><small>Средняя покупка</small><b>' + price(g.cost !== null ? g.cost : rest.avg) + '</b><em>с учётом остатка</em></div>' +
+    '<div class="kpi"><small>Средняя покупка</small><b>' + price(g.cost !== null ? g.cost : rest.avg) + '</b><em>' + (g.bQ > 0 ? 'сегодняшние покупки' : 'нет покупок — цена запаса') + '</em></div>' +
     '<div class="kpi"><small>Средняя продажа</small><b>' + price(g.avgSell) + '</b><em>' + (g.sQ ? usdtS(g.sQ) + ' за ' + moneyS(g.sU) : 'продаж нет') + '</em></div>' +
     '<div class="kpi"><small>Куплено сегодня</small><b>' + usdtS(g.bQ) + '</b><em>' + (g.bQ ? 'за ' + moneyS(g.bU) + ' · ' + price(g.avgBuyDay) : 'покупок нет') + '</em></div>' +
     '<div class="kpi"><small>Остаток USDT</small><b>' + usdtS(rest.q) + '</b><em>' + (rest.q > 0 ? 'по ' + price(rest.avg) + ' ≈ ' + moneyS(rest.q * rest.avg) : 'всё продано') + '</em></div></div>';
@@ -4513,7 +4515,7 @@ function settingsCard(){
     '<div class="kv"><span>Остаток на начало истории</span><b>' + (st ? usdt(st.q) + ' по ' + price(st.avg) : 'не указан') + '</b></div>' +
     '<div class="kv"><span>История OKX</span><b>' + (PS.set.histAt ? 'загружена ' + shortDate(dstr(new Date(PS.set.histAt))) : PS.set.histDone ? 'загружена' : 'не загружена') + '</b></div>' +
     (SYNC.err ? '<p class="note" style="color:var(--danger)">' + esc(SYNC.err) + '</p>' : '') +
-    '<p class="note">Профит по формуле средней цены: (средняя продажа − средняя покупка с учётом остатка) × проданные USDT, по дням с 00:00 по Киеву. Комиссии не вычитаются.</p>' +
+    '<p class="note">Профит по формуле средней цены: (средняя продажа за день − средняя покупка за этот же день) × проданные USDT; если в день не было покупок — по цене запаса, по дням с 00:00 по Киеву. Комиссии не вычитаются.</p>' +
     '<div class="stack" style="margin-top:10px"><button class="btn ghost sm" data-pact="goals">Изменить цели</button><button class="btn ghost sm" data-pact="start">Остаток на начало истории</button><button class="btn ghost sm" data-pact="syncnow">Проверить новые ордера</button><button class="btn ghost sm" data-pact="import">Загрузить историю за 6 месяцев заново</button></div></section>';
 }
 /* клики внутри профита; вернёт true, если обработал */
