@@ -3760,22 +3760,29 @@ function computeProfit(deals, start){
     g.buys.forEach(function(d){ bU += d.u; bQ += d.q; });
     g.sells.forEach(function(d){ sU += d.u; sQ += d.q; });
     g.carryQ = q; g.carryAvg = q > 0 ? avg : null;
-    var den = q + bQ;
-    var mix = den > 1e-9 ? (q * avg + bU) / den : lastCost;    // средняя всего запаса (для остатка)
-    // профит дня: продал сегодня по средней продажи − купил сегодня по средней покупки; нет покупок сегодня — по цене запаса
-    var cost = bQ > 1e-9 ? bU / bQ : mix;
+    // профит дня: сегодняшние продажи сначала закрываются сегодняшними покупками (спред дня);
+    // продано больше, чем куплено — лишнее по цене запаса; куплено больше — лишнее уходит в запас.
+    // Каждый USDT считается ровно один раз, поэтому сумма по дням = реальные деньги (с учётом остатка).
+    var dayAvg = bQ > 1e-9 ? bU / bQ : null, stockAvg = q > 1e-9 ? avg : (lastCost !== null ? lastCost : dayAvg);
+    var m = Math.min(sQ, bQ), ex = sQ - m;
+    var costU = (m > 0 ? m * dayAvg : 0) + (ex > 0 && stockAvg !== null ? ex * stockAvg : 0);
+    var cost = sQ > 0 && (ex <= 1e-9 || stockAvg !== null) ? costU / sQ : (dayAvg !== null ? dayAvg : stockAvg);
     var aSell = sQ > 0 ? sU / sQ : null;
     g.bU = bU; g.bQ = bQ; g.sU = sU; g.sQ = sQ;
-    g.avgBuyDay = bQ > 0 ? bU / bQ : null;       // только сегодняшние покупки
-    g.cost = cost; g.avgSell = aSell;
-    g.noCost = sQ > 0 && cost === null;
-    g.profit = sQ > 0 && cost !== null ? (aSell - cost) * sQ : 0;
-    g.spread = sQ > 0 && cost !== null ? aSell - cost : null;
+    g.avgBuyDay = dayAvg;
+    g.cost = cost; g.avgSell = aSell; g.fromStock = ex > 1e-9 ? ex : 0;
+    g.noCost = sQ > 0 && (cost === null || cost === undefined);
+    g.profit = sQ > 0 && !g.noCost ? sU - cost * sQ : 0;
+    g.spread = sQ > 0 && !g.noCost ? aSell - cost : null;
     g.spreadPct = g.spread !== null && cost ? g.spread / cost : null;
     g.n = g.buys.length + g.sells.length;
-    g.sells.forEach(function(d){ sale[d.id] = cost !== null ? d.u - cost * d.q : 0; });
-    var nq = q + bQ - sQ; g.over = nq < -1e-6 ? -nq : 0; if (nq < 0) nq = 0;
-    q = nq; if (mix !== null){ avg = mix; lastCost = mix; }
+    g.sells.forEach(function(d){ sale[d.id] = !g.noCost ? d.u - cost * d.q : 0; });
+    // запас: + несъеденные сегодняшние покупки по их цене, − проданное из запаса (цена запаса не меняется)
+    var addQ = bQ - m, nq = q - ex + addQ;
+    g.over = nq < -1e-6 ? -nq : 0;
+    if (nq > 1e-9) { avg = ((q - ex > 0 ? (q - ex) * (q > 0 ? avg : 0) : 0) + (addQ > 0 ? addQ * dayAvg : 0)) / nq; lastCost = avg; } else nq = 0;
+    if (nq <= 1e-9 && dayAvg !== null) lastCost = dayAvg;
+    q = nq;
     g.restQ = q; g.restAvg = q > 0 ? avg : null;
     g.forkP = 0; g.forkQ = 0; g.forkN = 0;
   });
@@ -4515,7 +4522,7 @@ function settingsCard(){
     '<div class="kv"><span>Остаток на начало истории</span><b>' + (st ? usdt(st.q) + ' по ' + price(st.avg) : 'не указан') + '</b></div>' +
     '<div class="kv"><span>История OKX</span><b>' + (PS.set.histAt ? 'загружена ' + shortDate(dstr(new Date(PS.set.histAt))) : PS.set.histDone ? 'загружена' : 'не загружена') + '</b></div>' +
     (SYNC.err ? '<p class="note" style="color:var(--danger)">' + esc(SYNC.err) + '</p>' : '') +
-    '<p class="note">Профит по формуле средней цены: (средняя продажа за день − средняя покупка за этот же день) × проданные USDT; если в день не было покупок — по цене запаса, по дням с 00:00 по Киеву. Комиссии не вычитаются.</p>' +
+    '<p class="note">Профит по формуле средней цены: продажи дня закрываются покупками этого же дня (спред дня); продал больше, чем купил, — лишнее по цене запаса; купил больше — лишнее уходит в запас. Каждый USDT считается один раз, поэтому сумма за месяц совпадает с реальными деньгами (когда запас продан), по дням с 00:00 по Киеву. Комиссии не вычитаются.</p>' +
     '<div class="stack" style="margin-top:10px"><button class="btn ghost sm" data-pact="goals">Изменить цели</button><button class="btn ghost sm" data-pact="start">Остаток на начало истории</button><button class="btn ghost sm" data-pact="syncnow">Проверить новые ордера</button><button class="btn ghost sm" data-pact="import">Загрузить историю за 6 месяцев заново</button></div></section>';
 }
 /* клики внутри профита; вернёт true, если обработал */
