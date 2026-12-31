@@ -1137,6 +1137,129 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
 .paytmr .tmr{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;padding:0;background:none}
 .paytmr .tmr.late{color:var(--danger)}
 
+/* ================= Стекло (glassmorphism): тёмная «glass» и светлая «glassl» ================= */
+:root[data-theme="glass"]{
+  --g-bg:#0B1026; --g-text:#F1F5F9; --g-muted:#B4BFD0; --g-faint:#6B7590; --g-line:rgba(255,255,255,.14);
+  --g-glass:rgba(255,255,255,.07); --g-glass-line:rgba(255,255,255,.15); --g-highlight:rgba(255,255,255,.16);
+  --g-bar:rgba(255,255,255,.06); --g-panel:rgba(26,32,68,.58); --g-overlay:rgba(20,25,56,.66);
+  --g-fill:rgba(255,255,255,.10); --g-fill2:rgba(255,255,255,.06); --g-seg-on:rgba(255,255,255,.22);
+  --g-green:#86EFAC; --g-red:#FDA4AF; --g-amber:#FDE68A; --g-blue:#7DD3FC;
+  --g-b1:rgba(91,64,214,.85); --g-b2:rgba(14,138,158,.75); --g-b3:rgba(124,40,140,.7); --g-b4:rgba(37,99,235,.55); --g-b5:rgba(20,184,166,.45); --g-b6:rgba(217,70,239,.4);
+  /* подложка под скло: делает его плотнее над яркими пятнами, чтобы текст держал контраст 4,5:1 */
+  --g-base:rgba(11,16,38,.30); --g-shadow:0 20px 60px rgba(0,0,0,.35); --g-solid:rgba(23,28,58,.82);
+  --g-primary:linear-gradient(135deg,#34D399,#22D3EE); --g-primary-ink:#04201A; --g-buy:#1f7a52; --g-sell:#a8365a;
+  color-scheme:dark;
+}
+:root[data-theme="glassl"]{
+  --g-bg:#EEF0FB; --g-text:#1E2140; --g-muted:#4A5072; --g-faint:#9096B5; --g-line:rgba(30,33,64,.12);
+  --g-glass:rgba(255,255,255,.55); --g-glass-line:rgba(255,255,255,.75); --g-highlight:rgba(255,255,255,.85);
+  --g-bar:rgba(255,255,255,.45); --g-panel:rgba(255,255,255,.58); --g-overlay:rgba(248,249,255,.7);
+  --g-fill:rgba(30,33,64,.07); --g-fill2:rgba(30,33,64,.04); --g-seg-on:rgba(255,255,255,.9);
+  --g-green:#0F7A4A; --g-red:#B4234A; --g-amber:#9A5B00; --g-blue:#2952CC;
+  --g-b1:rgba(167,139,250,.55); --g-b2:rgba(94,234,212,.5); --g-b3:rgba(244,114,182,.38); --g-b4:rgba(147,197,253,.5); --g-b5:rgba(110,231,183,.4); --g-b6:rgba(251,191,36,.25);
+  --g-base:rgba(255,255,255,.12); --g-shadow:0 20px 60px rgba(40,40,90,.18); --g-solid:rgba(255,255,255,.78);
+  --g-primary:linear-gradient(135deg,#34D399,#22D3EE); --g-primary-ink:#04201A; --g-buy:#1f7a52; --g-sell:#a8365a;
+  color-scheme:light;
+}
+:root[data-theme="glass"],:root[data-theme="glassl"]{
+  --bg:var(--g-bg); --surface:var(--g-glass); --surface-2:var(--g-fill); --ink:var(--g-text); --muted:var(--g-muted); --line:var(--g-line);
+  --accent:var(--g-blue); --ok:var(--g-green); --warn:var(--g-amber); --danger:var(--g-red); --info:var(--g-blue); --gl:58%;
+  --shadow:none; --c-hero:var(--g-glass); --c-hero-ink:var(--g-text); --c-btn:#34D399; --c-btn-ink:var(--g-primary-ink); --c-acc-ink:var(--g-primary-ink);
+  --f-display:"Golos Text",system-ui,sans-serif; --f-body:"Golos Text",system-ui,sans-serif;
+  --r-xl:22px; --r-lg:22px; --r-md:16px; --r-sm:12px;
+}
+:root[data-theme="glassl"]{--gl:42%}
+:root[data-theme="glass"] body,:root[data-theme="glassl"] body{background:var(--g-bg);color:var(--g-text);font-family:var(--f-body)}
+:root[data-theme="glass"] .sum-tile b,:root[data-theme="glassl"] .sum-tile b,:root[data-theme="glass"] .sum-hero .v,:root[data-theme="glassl"] .sum-hero .v,
+:root[data-theme="glass"] .ordr .md b,:root[data-theme="glassl"] .ordr .md b,:root[data-theme="glass"] .tmr,:root[data-theme="glassl"] .tmr{font-variant-numeric:tabular-nums}
+
+/* анимированный фон: два слоя пятен, двигаем только transform */
+:root[data-theme="glass"] body::before,:root[data-theme="glassl"] body::before,
+:root[data-theme="glass"] body::after,:root[data-theme="glassl"] body::after{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;will-change:transform}
+:root[data-theme="glass"] body::before,:root[data-theme="glassl"] body::before{
+  background:radial-gradient(32% 38% at 22% 24%,var(--g-b1),transparent 70%),radial-gradient(30% 34% at 78% 40%,var(--g-b2),transparent 70%),radial-gradient(26% 30% at 40% 82%,var(--g-b3),transparent 70%);
+  animation:gBlobA 26s ease-in-out infinite alternate}
+:root[data-theme="glass"] body::after,:root[data-theme="glassl"] body::after{
+  background:radial-gradient(24% 28% at 70% 75%,var(--g-b4),transparent 70%),radial-gradient(22% 26% at 30% 55%,var(--g-b5),transparent 70%),radial-gradient(18% 22% at 85% 15%,var(--g-b6),transparent 70%);
+  animation:gBlobB 34s ease-in-out infinite alternate}
+@keyframes gBlobA{from{transform:translate3d(-3%,-2%,0) rotate(-8deg) scale(.95)}to{transform:translate3d(6%,4%,0) rotate(12deg) scale(1.1)}}
+@keyframes gBlobB{from{transform:translate3d(4%,3%,0) rotate(10deg) scale(1.05)}to{transform:translate3d(-6%,-4%,0) rotate(-10deg) scale(.95)}}
+
+/* 1 — большие блоки: скло с размытием */
+:root[data-theme="glass"] :is(.card,.sum-hero,.sum-tile,.kc,.pp,.tbl-wrap,.hero,.adc),
+:root[data-theme="glassl"] :is(.card,.sum-hero,.sum-tile,.kc,.pp,.tbl-wrap,.hero,.adc){
+  background:linear-gradient(var(--g-glass),var(--g-glass)),var(--g-base);color:var(--g-text);border:0;border-radius:22px;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px var(--g-glass-line)}
+:root[data-theme="glass"] .sum-hero .v,:root[data-theme="glassl"] .sum-hero .v{color:var(--g-text);text-shadow:none}
+:root[data-theme="glass"] .sum-hero .l,:root[data-theme="glassl"] .sum-hero .l,:root[data-theme="glass"] .sum-hero .row small,:root[data-theme="glassl"] .sum-hero .row small{color:var(--g-muted);opacity:1}
+/* 2 — карточки внутри блоков: панель без своего размытия */
+:root[data-theme="glass"] :is(.oxcp,.oxcard,.paytmr,.light,.more .ic,.ae-q button),
+:root[data-theme="glassl"] :is(.oxcp,.oxcard,.paytmr,.light,.more .ic,.ae-q button){
+  background:var(--g-panel);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--g-glass-line),inset 0 1px 0 var(--g-highlight)}
+:root[data-theme="glass"] .card :is(.card,.sum-tile,.kc,.pp,.adc),:root[data-theme="glassl"] .card :is(.card,.sum-tile,.kc,.pp,.adc){
+  background:var(--g-panel);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--g-glass-line),inset 0 1px 0 var(--g-highlight)}
+/* 3 — окна, меню, подсказки */
+:root[data-theme="glass"] :is(.sheet,.toast),:root[data-theme="glassl"] :is(.sheet,.toast){
+  background:var(--g-overlay);color:var(--g-text);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+  box-shadow:var(--g-shadow),inset 0 0 0 1px var(--g-glass-line),inset 0 1px 0 var(--g-highlight)}
+/* внутри окна — никакого размытия поверх размытия */
+:root[data-theme="glass"] .sheet :is(.card,.sum-hero,.sum-tile,.kc,.pp,.tbl-wrap,.hero,.adc),:root[data-theme="glassl"] .sheet :is(.card,.sum-hero,.sum-tile,.kc,.pp,.tbl-wrap,.hero,.adc){
+  background:var(--g-panel);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--g-glass-line),inset 0 1px 0 var(--g-highlight)}
+:root[data-theme="glass"] .backdrop{background:rgba(5,8,22,.45)}
+:root[data-theme="glassl"] .backdrop{background:rgba(30,33,64,.22)}
+/* шапка и нижняя панель */
+:root[data-theme="glass"] .nav,:root[data-theme="glassl"] .nav{background:var(--g-bar);border-top:1px solid var(--g-glass-line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:none}
+:root[data-theme="glass"] .top,:root[data-theme="glassl"] .top{border-bottom:1px solid var(--g-glass-line);padding-bottom:10px}
+:root[data-theme="glass"] .top h1,:root[data-theme="glassl"] .top h1{font:700 22px/1.2 var(--f-body);color:var(--g-text);text-shadow:none;text-transform:none;letter-spacing:-.01em}
+:root[data-theme="glass"] .nav .tab,:root[data-theme="glassl"] .nav .tab{color:var(--g-muted)}
+:root[data-theme="glass"] .nav .tab[aria-current="page"],:root[data-theme="glassl"] .nav .tab[aria-current="page"],:root[data-theme="glass"] .nav .tab.on,:root[data-theme="glassl"] .nav .tab.on{color:var(--g-text)}
+
+/* элементы */
+:root[data-theme="glass"] .btn,:root[data-theme="glassl"] .btn,:root[data-theme="glass"] .fabx,:root[data-theme="glassl"] .fabx{background:var(--g-primary);color:var(--g-primary-ink);border:0;box-shadow:none;text-shadow:none;font-family:var(--f-body);text-transform:none;letter-spacing:0}
+:root[data-theme="glass"] .btn.ghost,:root[data-theme="glassl"] .btn.ghost,:root[data-theme="glass"] .btn.sm:not(.pri),:root[data-theme="glassl"] .btn.sm:not(.pri){background:var(--g-fill);color:var(--g-text);border-radius:12px}
+:root[data-theme="glass"] .btn.danger,:root[data-theme="glassl"] .btn.danger{background:transparent;color:var(--g-red)}
+:root[data-theme="glass"] .btn.danger.armed,:root[data-theme="glassl"] .btn.danger.armed{background:var(--g-sell);color:#fff}
+:root[data-theme="glass"] :is(.chips button,.chips-ex button,.onl2 .ex button,.exb),:root[data-theme="glassl"] :is(.chips button,.chips-ex button,.onl2 .ex button){background:var(--g-fill);color:var(--g-text);box-shadow:none;border:0}
+:root[data-theme="glass"] .chips-ex button[aria-pressed="true"],:root[data-theme="glassl"] .chips-ex button[aria-pressed="true"],:root[data-theme="glass"] .chips button[aria-pressed="true"],:root[data-theme="glassl"] .chips button[aria-pressed="true"]{background:var(--g-seg-on);color:var(--g-text)}
+:root[data-theme="glass"] .field,:root[data-theme="glassl"] .field,:root[data-theme="glass"] .sheet .field,:root[data-theme="glassl"] .sheet .field,
+:root[data-theme="glass"] textarea,:root[data-theme="glassl"] textarea{background:var(--g-fill);border:1px solid var(--g-glass-line);box-shadow:none;color:var(--g-text)}
+:root[data-theme="glass"] .field input::placeholder,:root[data-theme="glassl"] .field input::placeholder{color:var(--g-faint)}
+:root[data-theme="glass"] .switch,:root[data-theme="glassl"] .switch{background:var(--g-fill);box-shadow:inset 0 0 0 1px var(--g-glass-line)}
+:root[data-theme="glass"] .switch[aria-checked="true"],:root[data-theme="glassl"] .switch[aria-checked="true"]{background:var(--g-primary);box-shadow:none}
+/* перемикач варіантів: капсула */
+:root[data-theme="glass"] .seg,:root[data-theme="glassl"] .seg{background:var(--g-fill2);border-radius:17px;padding:3px;box-shadow:inset 0 0 0 1px var(--g-glass-line)}
+:root[data-theme="glass"] .seg button,:root[data-theme="glassl"] .seg button{border-radius:14px;color:var(--g-muted);min-height:36px}
+:root[data-theme="glass"] .seg button[aria-pressed="true"],:root[data-theme="glassl"] .seg button[aria-pressed="true"]{color:var(--g-text)}
+:root[data-theme="glass"] .seg .ind,:root[data-theme="glassl"] .seg .ind{border-radius:14px;background:var(--g-seg-on);box-shadow:inset 0 1px 0 var(--g-highlight);transition:transform 260ms cubic-bezier(.3,.8,.3,1),background 260ms}
+/* купівля / продаж: вибрана кнопка зелена або малинова з білим текстом */
+:root[data-theme="glass"] :is(#adSide:has([data-ads="buy"][aria-pressed="true"]),#dSide:has([data-ds="b"][aria-pressed="true"])) .ind{background:var(--g-buy)}
+:root[data-theme="glass"] :is(#adSide:has([data-ads="sell"][aria-pressed="true"]),#dSide:has([data-ds="s"][aria-pressed="true"])) .ind{background:var(--g-sell)}
+:root[data-theme="glass"] :is(#adSide,#dSide) button[aria-pressed="true"]{color:#fff}
+/* мітки статусів: колір + той самий колір ~20% фоном */
+:root[data-theme="glass"] .ostat.new,:root[data-theme="glassl"] .ostat.new{color:var(--g-amber);background:color-mix(in srgb,var(--g-amber) 20%,transparent)}
+:root[data-theme="glass"] .ostat.done,:root[data-theme="glassl"] .ostat.done{color:var(--g-green);background:color-mix(in srgb,var(--g-green) 20%,transparent)}
+:root[data-theme="glass"] .ostat.cancel,:root[data-theme="glassl"] .ostat.cancel{color:var(--g-red);background:color-mix(in srgb,var(--g-red) 20%,transparent)}
+:root[data-theme="glass"] .ordr .sd.buy,:root[data-theme="glassl"] .ordr .sd.buy{color:var(--g-green);background:color-mix(in srgb,var(--g-green) 20%,transparent)}
+:root[data-theme="glass"] .ordr .sd.sell,:root[data-theme="glassl"] .ordr .sd.sell{color:var(--g-red);background:color-mix(in srgb,var(--g-red) 20%,transparent)}
+/* фокус с клавиатуры */
+:root[data-theme="glass"] :focus-visible,:root[data-theme="glassl"] :focus-visible{outline:2px solid var(--g-blue);outline-offset:2px;border-radius:12px}
+
+/* телефон: без размытия у больших блоков и панели — плотный фон, фон медленнее */
+@media (max-width:600px){
+  :root[data-theme="glass"] :is(.card,.sum-hero,.sum-tile,.kc,.pp,.tbl-wrap,.hero,.adc,.nav),:root[data-theme="glassl"] :is(.card,.sum-hero,.sum-tile,.kc,.pp,.tbl-wrap,.hero,.adc,.nav){
+    -webkit-backdrop-filter:none;backdrop-filter:none;background:var(--g-solid)}
+  :root[data-theme="glass"] .sheet :is(.card,.sum-hero,.sum-tile,.kc,.pp,.tbl-wrap,.hero,.adc),:root[data-theme="glassl"] .sheet :is(.card,.sum-hero,.sum-tile,.kc,.pp,.tbl-wrap,.hero,.adc),
+  :root[data-theme="glass"] .card :is(.card,.sum-tile,.kc,.pp,.adc),:root[data-theme="glassl"] .card :is(.card,.sum-tile,.kc,.pp,.adc){background:var(--g-panel)}
+  :root[data-theme="glass"] body::before,:root[data-theme="glassl"] body::before,:root[data-theme="glass"] body::after,:root[data-theme="glassl"] body::after{animation-duration:60s}
+  :root[data-theme="glass"] :is(.btn,.seg button,.chips button,.chips-ex button),:root[data-theme="glassl"] :is(.btn,.seg button,.chips button,.chips-ex button){min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  :root[data-theme="glass"] body::before,:root[data-theme="glassl"] body::before,:root[data-theme="glass"] body::after,:root[data-theme="glassl"] body::after{animation:none}
+  :root[data-theme="glass"] .seg .ind,:root[data-theme="glassl"] .seg .ind{transition:none}
+}
+:root[data-theme="glassl"] .logo{color:#F1F5F9}
+:root[data-theme="glass"] .logo,:root[data-theme="glassl"] .logo{background:linear-gradient(135deg,#5B40D6,#0E8A9E);box-shadow:inset 0 0 0 1px var(--g-glass-line)}
+
 </style>
 </head>
 <body>
@@ -1756,6 +1879,8 @@ var THEMES = [
   ['sand','Песок','#F2ECE1','#3A2A20','#B4532A','#FBF8F2'],
   ['arctic','Арктика','#E8F1F8','linear-gradient(135deg,#0F5FB0,#1C8FE8)','#139B78','#FFFFFF'],
   ['web','Паутина','#0B0918','linear-gradient(135deg,#FF3D8B,#8A2BE2)','#FFE14D','#17132B'],
+  ['glass','Стекло','radial-gradient(circle at 30% 30%,#5B40D6,#0B1026 70%)','linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.06))','#34D399','rgba(255,255,255,.12)'],
+  ['glassl','Стекло светлое','radial-gradient(circle at 30% 30%,#A78BFA,#EEF0FB 70%)','linear-gradient(135deg,#fff,rgba(255,255,255,.6))','#0F7A4A','#FFFFFF'],
   ['pro','Строгий','#0A0C10','#111419','#4C8DFF','#191D24'],
   ['terminal','Терминал','#07090C','#0E1217','#2EBD85','#161C24'],
   ['bank','Банк','#F3F1EC','linear-gradient(135deg,#1F4D3A,#0F2A20)','#1F4D3A','#FFFFFF'],
@@ -5851,7 +5976,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '30525643fc', UPD_WAIT = false;
+var P2P_BUILD = '470f547bad', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
