@@ -5410,7 +5410,7 @@ $('#oxFile').addEventListener('change', function(e){
   }).catch(function(err){ toast('Ошибка: ' + err.message, 5000); });
 });
 document.addEventListener('click', function(e){
-  var t = e.target.closest('#sOx [data-oxph],#sOx [data-oxcopy],#sOx [data-oxpaid],#sOx [data-oxrc],#sOx [data-oxrel],#sOx [data-oxold],#sOx [data-oxcl]'); if (!t || !OX) return;
+  var t = e.target.closest('#sOx [data-oxph],#sOx [data-oxcopy],#sOx [data-oxpaid],#sOx [data-oxrc],#sOx [data-oxrel],#sOx [data-oxold],#sOx [data-oxcl],#sOx [data-oxfork]'); if (!t || !OX) return;
   if (t.hasAttribute('data-oxph')){ var ph = P2SET().phrases || []; return oxSend(ph[+t.getAttribute('data-oxph')]); }
   if (t.hasAttribute('data-oxcopy')){ copyText(t.getAttribute('data-oxcopy')).then(function(){ vib(12); toast('Номер скопирован'); }); return; }
   if (t.hasAttribute('data-oxold')){ closeSheet(); return setTimeout(function(){ openOrder(OX.o); }, 250); }
@@ -5818,7 +5818,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = 'bc8b2748ed', UPD_WAIT = false;
+var P2P_BUILD = '01db301453', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){

@@ -188,7 +188,7 @@ $('#oxFile').addEventListener('change', function(e){
   }).catch(function(err){ toast('Ошибка: ' + err.message, 5000); });
 });
 document.addEventListener('click', function(e){
-  var t = e.target.closest('#sOx [data-oxph],#sOx [data-oxcopy],#sOx [data-oxpaid],#sOx [data-oxrc],#sOx [data-oxrel],#sOx [data-oxold],#sOx [data-oxcl]'); if (!t || !OX) return;
+  var t = e.target.closest('#sOx [data-oxph],#sOx [data-oxcopy],#sOx [data-oxpaid],#sOx [data-oxrc],#sOx [data-oxrel],#sOx [data-oxold],#sOx [data-oxcl],#sOx [data-oxfork]'); if (!t || !OX) return;
   if (t.hasAttribute('data-oxph')){ var ph = P2SET().phrases || []; return oxSend(ph[+t.getAttribute('data-oxph')]); }
   if (t.hasAttribute('data-oxcopy')){ copyText(t.getAttribute('data-oxcopy')).then(function(){ vib(12); toast('Номер скопирован'); }); return; }
   if (t.hasAttribute('data-oxold')){ closeSheet(); return setTimeout(function(){ openOrder(OX.o); }, 250); }
