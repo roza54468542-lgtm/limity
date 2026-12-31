@@ -9,7 +9,9 @@ function saveClient(nick, d){
 }
 /* ---------- таймер ордера ---------- */
 function ordDeadline(o){
-  if (!o || !o.expSec || o.status !== 'new') return 0;
+  if (!o || o.status !== 'new') return 0;
+  if (o.expAt > 0) return o.expAt;   // сервер посчитал точный срок (секунды до конца + время, когда спросил биржу)
+  if (!o.expSec) return 0;
   var a = (o.created || 0) + o.expSec * 1000, u = o.upd || o.updatedAt || 0;
   return a > u ? a : (o.updatedAt || Date.now()) + o.expSec * 1000;
 }
@@ -100,10 +102,12 @@ function renderOx(){
   if (!OX) return;
   var o = OX.o, i = OX.info, buy = (i ? i.side : o.side) === 'buy', st = i ? i.status : o.status;
   var fiat = i ? i.fiat : o.fiat || 0, cp = i ? i.cp : {nick:o.counterparty, realName:o.realName, card:o.counterCard};
-  var dl = ordDeadline(Object.assign({}, o, i ? {expSec:i.expSec, created:i.created, upd:i.updated, status:i.status} : {}));
+  var dl = ordDeadline(Object.assign({}, o, i ? {expSec:i.expSec, expAt:i.expAt || 0, created:i.created, upd:i.updated, status:i.status} : {}));
+  var payDl = buy && dl && !(i && /^(paid|confirmed)$/.test(String(i.paymentStatus).toLowerCase()));
   $('#oxTitle').innerHTML = (buy ? 'Покупка' : 'Продажа') + ' ' + money(fiat, true);
-  var h = '<div class="oxh">' + exBadge(o.ex) + ordStatus({status:st, paymentStatus:i ? i.paymentStatus : o.paymentStatus}) + (dl ? '<span class="tmr" data-dl="' + dl + '">⏱ ' + timerTxt(dl) + '</span>' : '') +
+  var h = '<div class="oxh">' + exBadge(o.ex) + ordStatus({status:st, paymentStatus:i ? i.paymentStatus : o.paymentStatus}) + (dl && !payDl ? '<span class="tmr" data-dl="' + dl + '">⏱ ' + timerTxt(dl) + '</span>' : '') +
     (i && i.dispute && i.dispute !== '0' ? '<span class="ostat cancel">апелляция</span>' : '') + (i && i.frozen ? '<span class="ostat cancel">заморожен</span>' : '') + '</div>';
+  if (payDl) h += '<div class="paytmr"><span>На оплату осталось</span><b class="tmr" data-dl="' + dl + '" data-big="1">⏱ ' + timerTxt(dl) + '</b></div>';
   h += '<div class="kv"><span>' + (i ? sp(NF.format(i.crypto)) : esc(o.crypto || '')) + ' USDT по ' + esc(i ? i.price : o.unitPrice || '') + '</span><b>' + money(fiat) + '</b></div>';
   var cl = clientOf(cp.nick);
   h += '<div class="oxcp"><div><b>' + esc(cp.nick || '—') + '</b>' + (cl && cl.black ? ' <span class="ostat cancel">чёрный список</span>' : '') + '<small>' + esc(cp.realName || '') + (i && i.cp.orders ? ' · ' + i.cp.orders + ' сделок' : '') + (i && i.cp.rate ? ' · ' + Math.round(i.cp.rate * (i.cp.rate <= 1 ? 100 : 1)) + '%' : '') + (i && i.cp.traded ? ' · уже торговали' : '') + '</small>' + (cl && cl.note ? '<small>📝 ' + esc(cl.note) + '</small>' : '') + '</div><button type="button" class="btn ghost sm" data-oxcl style="width:auto;padding:0 12px">Заметка</button></div>';

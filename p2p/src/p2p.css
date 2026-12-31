@@ -328,3 +328,9 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
 .adoffex{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--surface-2);color:var(--muted);font-size:12.5px;border:1px solid var(--line)}
 .adoffex button{margin-left:auto;height:28px;padding:0 10px;border-radius:7px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:12px;white-space:nowrap}
 .ph-bat{padding:8px 0;border-top:1px solid var(--line)}.ph-bat:first-of-type{border-top:0}.ph-bt{display:flex;justify-content:space-between;font-size:14px}.ph-bt span{font-weight:800;font-variant-numeric:tabular-nums}.ph-bar{height:6px;border-radius:3px;background:var(--surface-2);margin:6px 0 4px;overflow:hidden}.ph-bar i{display:block;height:100%;border-radius:3px}.ph-bat small{color:var(--muted);font-size:11.5px}
+
+/* таймер оплаты покупки */
+.paytmr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:10px 14px;border-radius:14px;background:var(--card2,rgba(255,255,255,.05))}
+.paytmr span{font-size:13px;opacity:.75}
+.paytmr .tmr{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;padding:0;background:none}
+.paytmr .tmr.late{color:var(--danger)}
