@@ -1590,6 +1590,7 @@ function FirebaseStore(db){
     putMany: function(m, map){ return db.collection('pdeals').doc(m).set({d:map}, {merge:true}); },
     delDeal: function(m, id){ return db.collection('pdeals').doc(m).update(new firebase.firestore.FieldPath('d', id), firebase.firestore.FieldValue.delete()); },
     setPSettings: function(p){ return db.collection('psettings').doc('main').set(p, {merge:true}); },
+    setPToday: function(p){ return db.collection('psettings').doc('today').set(p); },
     /* карты, добавленные через Telegram: бот кладёт их в lbot/newcards, забирает одно устройство (транзакция) */
     takeNewCards: function(){ var ref = db.collection('lbot').doc('newcards'); return db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ var o = d.exists ? d.data() : {}, a = []; try { a = JSON.parse(o.all || '[]'); } catch(e){} if (!a.length) return []; tx.set(ref, {all:'[]', takenAt:Date.now()}); return a; }); }); },
     /* «застолбить» ордер, чтобы его не обработали два устройства сразу */
@@ -3999,7 +4000,20 @@ function calc(){
   // день с комиссиями, но без сделок — тоже минус
   Object.keys(fees).forEach(function(d){ if (!CALC.byDay[d]){ var g = emptyDay(d); g.fee = fees[d]; g.gross = 0; g.profit = -fees[d]; CALC.byDay[d] = g; CALC.days.push(g); } });
   CALC.days.sort(function(a, b){ return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
-  CALC_KEY = key; return CALC;
+  CALC_KEY = key; pushToday(); return CALC;
+}
+/* 📱 виджет показывает ровно то же, что «Профит → Сегодня»: приложение кладёт итог дня в psettings/today */
+var PT_LAST = '', PT_T = 0;
+function pushToday(){
+  clearTimeout(PT_T);
+  PT_T = setTimeout(function(){
+    try {
+      var day = kyiv(Date.now()).day, g = CALC && CALC.byDay[day];
+      var v = {day:day, profit:g ? Math.round(g.profit * 100) / 100 : 0, n:g ? g.n : 0, forks:g ? g.forkN || 0 : 0};
+      var k = JSON.stringify(v); if (k === PT_LAST || !store.setPToday) return;
+      PT_LAST = k; v.at = Date.now(); store.setPToday(v).catch(function(){ PT_LAST = ''; });
+    } catch (e) {}
+  }, 1500);
 }
 function bump(){ PS.ver = (PS.ver || 0) + 1; }
 function daysOfMonth(m){ var c = calc(); return c.days.filter(function(g){ return g.day.slice(0, 7) === m; }); }
