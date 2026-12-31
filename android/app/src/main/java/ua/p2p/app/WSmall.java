@@ -92,7 +92,7 @@ public abstract class WSmall extends AppWidgetProvider {
         }
     }
 
-    private static final int[] BR = {R.id.br0, R.id.br1, R.id.br2, R.id.br3, R.id.br4}, BN = {R.id.bn0, R.id.bn1, R.id.bn2, R.id.bn3, R.id.bn4}, BV = {R.id.bv0, R.id.bv1, R.id.bv2, R.id.bv3, R.id.bv4};
+    private static final int[] BR = {R.id.br0, R.id.br1, R.id.br2, R.id.br3, R.id.br4, R.id.br5, R.id.br6, R.id.br7}, BN = {R.id.bn0, R.id.bn1, R.id.bn2, R.id.bn3, R.id.bn4, R.id.bn5, R.id.bn6, R.id.bn7}, BV = {R.id.bv0, R.id.bv1, R.id.bv2, R.id.bv3, R.id.bv4, R.id.bv5, R.id.bv6, R.id.bv7};
     /** «Артём 10% / Олег 15% / Настя 20%» — каждый телефон своей строкой, самый разряженный сверху */
     static void drawBattery(Context c, AppWidgetManager m, int[] ids, JSONObject d, PendingIntent open) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.wbat);
@@ -108,9 +108,12 @@ public abstract class WSmall extends AppWidgetProvider {
             v.setTextViewText(BV[i], (ch ? "⚡" : "") + lv + "%");
             v.setTextColor(BV[i], Color.parseColor(stale ? "#8B93A1" : lv <= 20 && !ch ? "#FF6B6B" : lv <= 40 && !ch ? "#F0B429" : "#3DDC84"));
         }
+        int more = ph == null ? 0 : ph.length() - n;
+        v.setViewVisibility(R.id.bmore, more > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+        v.setTextViewText(R.id.bmore, "ещё " + more + " — растяни виджет или открой P2P");
         v.setViewVisibility(R.id.bempty, n == 0 ? android.view.View.VISIBLE : android.view.View.GONE);
         v.setTextViewText(R.id.bempty, Store.paired(c) ? "Телефоны ещё не прислали заряд" : "Подключи телефон в P2P");
-        v.setOnClickPendingIntent(R.id.broot, open);
+        v.setOnClickPendingIntent(R.id.broot, PendingIntent.getBroadcast(c, 13, new Intent(c, P2PWidget.class).setAction(P2PWidget.REFRESH), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         m.updateAppWidget(ids, v);
     }
 }
