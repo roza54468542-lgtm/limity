@@ -364,3 +364,39 @@ document.addEventListener('click', function(e){
     toast('✅ ' + (ex === 'bybit' ? 'Bybit' : 'OKX') + ' ' + (row.side === 'sell' ? 'продажа' : 'покупка') + ': ' + np.toFixed(2));
   }).catch(function(err){ toast('⚠️ ' + err.message, 6000); }).then(function(){ delete QP.busy[k]; qpPaint(); QP.at = Date.now() - 50000; });
 });
+
+/* ---------- потянуть вниз — обновить (анимация «P2P», как на Bybit) ---------- */
+(function(){
+  var el = document.createElement('div'); el.id = 'ptr';
+  el.innerHTML = '<div class="ptr-w"><span>P</span><span>2</span><span>P</span></div>';
+  document.body.appendChild(el);
+  var y0 = null, dy = 0, busy = false, TH = 70, MAX = 120;
+  function set(h, anim){ el.style.transition = anim ? 'height .25s ease, opacity .25s' : 'none'; el.style.height = h + 'px'; el.style.opacity = Math.min(1, h / TH); el.classList.toggle('ready', h >= TH); }
+  function doRefresh(){
+    busy = true; el.classList.add('go'); set(TH, true); vib(12);
+    var t0 = Date.now(), jobs = [];
+    try { if (typeof PROF !== 'undefined' && PROF.sync) jobs.push(Promise.resolve(PROF.sync())); } catch (e) {}
+    try { if (typeof loadBalances === 'function') jobs.push(Promise.resolve(loadBalances(true))); } catch (e) {}
+    try { if (S.view === 'home' && typeof qpLoad === 'function') jobs.push(Promise.resolve(qpLoad(true))); } catch (e) {}
+    try { if (S.view === 'ads' && typeof loadAds === 'function') jobs.push(Promise.resolve(loadAds(true))); } catch (e) {}
+    Promise.all(jobs.map(function(p){ return p.catch(function(){}); })).then(function(){
+      setTimeout(function(){ try { render(); } catch (e) {} el.classList.remove('go'); set(0, true); busy = false; }, Math.max(0, 1100 - (Date.now() - t0)));
+    });
+  }
+  document.addEventListener('touchstart', function(e){
+    if (busy || openSh || window.scrollY > 0 || e.touches.length > 1 || e.target.closest('input,textarea,select,.tsub,.sheet,#ptr,[data-noptr]')){ y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0;
+  }, {passive:true});
+  document.addEventListener('touchmove', function(e){
+    if (y0 === null) return;
+    var d = e.touches[0].clientY - y0;
+    if (d <= 0 || window.scrollY > 0){ if (dy) set(0); dy = 0; return; }
+    dy = Math.min(MAX, d * 0.5); set(dy);
+    if (d > 8 && e.cancelable) e.preventDefault();
+  }, {passive:false});
+  document.addEventListener('touchend', function(){
+    if (y0 === null) return; y0 = null;
+    if (dy >= TH) doRefresh(); else set(0, true);
+    dy = 0;
+  });
+})();
