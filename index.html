@@ -3558,7 +3558,8 @@ function renderAds(){
   else $('#adBook').innerHTML = b.ads.map(function(x, i){
     if (promo[i]) return '<div class="bkr"><span class="bn">⭐</span><span class="bp" style="color:var(--muted)">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.nick || '—') + '<small>реклама биржи, стоит сверху не по цене</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + '</span></div>';
     var nPos = 0; for (var j = 0; j <= i; j++) if (!promo[j]) nPos++;
-    return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
+    if (x.pos) nPos = x.pos;
+    return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.notListed ? '⚠️ нет в выдаче Bybit (оффлайн?) · ' : '') + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
   }).join('');
 }
 /* 🍴 вилка: какое объявление вилочное, порог и автовилка — в lsettings/main.fork; состояние — с сервера */
