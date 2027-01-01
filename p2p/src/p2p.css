@@ -520,3 +520,15 @@ details.setg .setb>section.card{margin:8px 0 0}
 .qp .qp-ap button{min-height:42px;border:0;border-radius:12px;background:var(--surface-2);color:var(--ink);font:600 14px/1 var(--f-body);text-align:left;padding:0 14px}
 .qp .qp-ap button.on{background:color-mix(in srgb,var(--ok,#3ecf8e) 22%,var(--surface-2))}
 .qp .qp-ap small{color:var(--muted);font-size:12px;line-height:1.35}
+
+/* явный индикатор активной вкладки */
+:root{--navi:var(--accent,#4C8DFF)}
+:root[data-theme="glass"],:root[data-theme="glassl"]{--navi:var(--g-blue)}
+.nav .tab{position:relative;opacity:.62;transition:opacity .15s,color .15s}
+.nav .tab svg{transition:background .15s,color .15s;border-radius:999px;box-sizing:content-box;padding:4px 16px}
+.nav .tab[aria-current="page"]{opacity:1!important;color:var(--navi)!important;font-weight:700}
+.nav .tab[aria-current="page"] svg{background:color-mix(in srgb,var(--navi) 22%,transparent);color:var(--navi)}
+.nav .tab[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:var(--navi)}
+@media (min-width:900px){.nav .tab[aria-current="page"]::before{top:50%;left:0;width:3px;height:24px;margin:-12px 0 0;border-radius:0 3px 3px 0}.nav .tab svg{padding:4px 8px}}
+.tsub button{opacity:.7}
+.tsub button[aria-current="page"]{opacity:1;background:color-mix(in srgb,var(--navi) 24%,var(--surface-2))!important;color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--navi)}
