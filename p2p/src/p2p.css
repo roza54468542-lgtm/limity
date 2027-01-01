@@ -492,3 +492,6 @@ details.setg .setb>section.card{margin:8px 0 0}
 .qp button[data-qp]{min-height:44px;border:0;border-radius:12px;background:var(--surface-2);color:var(--ink);font:700 15px/1 var(--f-body)}
 .qp button[data-qp]:active{transform:scale(.96)}
 .qp .qp-p{text-align:center;font:700 18px/1 var(--f-body);font-variant-numeric:tabular-nums}
+/* стекло: поле ввода чата прилипает снизу — ему нужен непрозрачный фон, иначе переписка и кнопки просвечивают и «налазят» */
+:root[data-theme="glass"] #sOx .chatin{background:#151a3a;box-shadow:0 -1px 0 var(--g-glass-line),0 -12px 24px rgba(5,8,22,.55)}
+:root[data-theme="glassl"] #sOx .chatin{background:#F4F5FD;box-shadow:0 -1px 0 rgba(30,33,64,.1),0 -12px 24px rgba(238,240,251,.9)}
