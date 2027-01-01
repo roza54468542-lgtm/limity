@@ -290,6 +290,7 @@ function qpLoad(force){
   if (QP.loading || (!force && Date.now() - QP.at < 60000)) return;
   QP.loading = true;
   var exs = EXCH.map(function(x){ return x[0]; }).filter(function(x){ return exOn(x) && (x === 'okx' || x === 'bybit'); });
+  okxReq('/autoprice').then(function(r){ var prev = QP.ap; QP.ap = r; if (prev && r && r.log && r.log[0] && (!prev.log || !prev.log[0] || prev.log[0].at !== r.log[0].at)) toast(r.log[0].t, 6000); }).catch(function(){});
   Promise.all(exs.map(function(ex){ return okxReq((ex === 'bybit' ? '/bybit' : '') + '/ads').then(function(r){ QP.data[ex] = r; }).catch(function(e){ QP.data[ex] = {err:e.message}; }); }))
     .then(function(){ QP.at = Date.now(); QP.loading = false; qpPaint(); });
 }
@@ -313,6 +314,8 @@ function qpHtml(){
     var n = rows.filter(function(x){ return x.side === sd; }).length, bz = QP.busy['all' + sd];
     return n ? '<div class="qp-all"><span>' + (sd === 'buy' ? 'Все покупки' : 'Все продажи') + (n > 1 ? ' · ' + n : '') + '</span>' + [-10, -5, -2, 2, 5, 10].map(function(c){ return '<button type="button" data-qpall="' + c + '" data-qps="' + sd + '"' + (bz ? ' disabled' : '') + (c < 0 ? ' class="m"' : '') + '>' + (c > 0 ? '+' : '−') + Math.abs(c) + '</button>'; }).join('') + '</div>' : '';
   }).join('');
+  var ap = QP.ap, apOn = ap && ap.on;
+  all += '<div class="qp-ap"><button type="button" data-apt class="' + (apOn ? 'on' : '') + '"' + (QP.apBusy ? ' disabled' : '') + '>🎚 Авто-курс: <b>' + (apOn ? 'вкл' : 'выкл') + '</b></button><small>' + (apOn ? esc(ap.status || '') + (ap.log && ap.log[0] ? ' · ' + esc(ap.log[0].t.replace(/^🎚 /, '')) : '') : 'час без ордеров: продажа −5, покупка +5 · спред ≥ 0.70') + '</small></div>';
   return '<section class="card qp" id="qpCard"><h2>⚡ Быстрая цена<button class="link" data-qpref>Обновить</button></h2>' + all + body + '</section>';
 }
 function qpPaint(){ var el = document.getElementById('qpCard'); if (el) el.outerHTML = qpHtml(); }
@@ -325,6 +328,12 @@ vSummary = function(){
 };
 document.addEventListener('click', function(e){
   if (e.target.closest('[data-qpref]')){ qpLoad(true); return; }
+  if (e.target.closest('[data-apt]')){
+    var on = !(QP.ap && QP.ap.on); QP.apBusy = 1; qpPaint(); vib(10);
+    okxReq('/autoprice', {on:on}).then(function(){ QP.ap = Object.assign({}, QP.ap || {}, {on:on, status: on ? 'жду первую минуту' : 'выключен'}); toast(on ? '🎚 Авто-курс включён' : 'Авто-курс выключен'); })
+      .catch(function(err){ toast('⚠️ ' + err.message, 6000); }).then(function(){ delete QP.apBusy; qpPaint(); });
+    return;
+  }
   var ta = e.target.closest('[data-qpall]');
   if (ta){
     var sd = ta.getAttribute('data-qps') || 'buy', bk = 'all' + sd, nm = sd === 'buy' ? 'покупки' : 'продажи';

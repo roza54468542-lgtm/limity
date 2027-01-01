@@ -515,3 +515,8 @@ details.setg .setb>section.card{margin:8px 0 0}
 .qp .qp-all button.m{color:var(--muted)}
 .qp .qp-all button:active{transform:scale(.95)}
 @media (max-width:380px){.qp .qp-all{grid-template-columns:repeat(6,1fr)}.qp .qp-all span{grid-column:1/-1}}
+
+.qp .qp-ap{display:flex;flex-direction:column;gap:4px;padding:8px 0 4px}
+.qp .qp-ap button{min-height:42px;border:0;border-radius:12px;background:var(--surface-2);color:var(--ink);font:600 14px/1 var(--f-body);text-align:left;padding:0 14px}
+.qp .qp-ap button.on{background:color-mix(in srgb,var(--ok,#3ecf8e) 22%,var(--surface-2))}
+.qp .qp-ap small{color:var(--muted);font-size:12px;line-height:1.35}
