@@ -352,15 +352,36 @@ function giveList(i){
   if (rec) list.unshift(rec);
   return list;
 }
-function giveCards(i){
-  var list = giveList(i); if (!list.length) return '';
-  var open = OX.giveAll, show = open ? list.slice(0, 12) : list.slice(0, 3);
-  return '<div class="give"><div class="fl" style="margin:0">Дать карту</div>' + show.map(function(x){
-    var c = x.c, n = String(c.number).replace(/\s/g, '');
-    return '<div class="gv' + (c.id === i.rec ? ' rec' : '') + '"><span class="gv-t"><span><b class="mono">' + esc(/^UA/.test(n) ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</b><small>' + esc((c.bank || '') + (c.holder ? ' · ' + c.holder : '')) + (c.id === i.rec ? ' · советует бот' : '') + (x.same ? ' · тот же банк, что у клиента' : '') + (x.free !== null ? ' · можно принять ' + moneyS(x.free) : '') + '</small></span></span>' +
-      '<span class="gv-b"><button type="button" data-gvc="' + esc(c.id) + '" aria-label="Копировать">📋 Копировать</button></span></div>';
-  }).join('') + (list.length > 3 && !open ? '<button type="button" class="link" data-gvall>Ещё ' + (list.length - 3) + '</button>' : '') + '</div>';
+function gvRow(c, i, note){
+  var n = String(c.number).replace(/\s/g, '');
+  return '<div class="gv' + (c.id === i.rec ? ' rec' : '') + '"><span class="gv-t"><span><b class="mono">' + esc(/^UA/.test(n) ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</b><small>' + esc((c.bank || '') + (c.holder ? ' · ' + c.holder : '')) + (c.id === i.rec ? ' · советует бот' : '') + (note ? ' · ' + note : '') + '</small></span></span>' +
+    '<span class="gv-b"><button type="button" data-gvc="' + esc(c.id) + '" aria-label="Копировать">📋 Копировать</button></span></div>';
 }
+function giveCards(i){
+  var list = giveList(i); if (!list.length && !S.cards.length) return '';
+  var need = i.fiat || 0, show = list.slice(0, 3), shown = {};
+  show.forEach(function(x){ shown[x.c.id] = 1; });
+  var h = '<div class="give"><div class="fl" style="margin:0">Дать карту</div>' + show.map(function(x){
+    return gvRow(x.c, i, [x.same ? 'тот же банк, что у клиента' : '', x.free !== null && x.free !== undefined ? 'можно принять ' + moneyS(x.free) : ''].filter(Boolean).join(' · '));
+  }).join('');
+  // все мои карты по людям: нажал на человека — открылись все его карты
+  var all = S.cards.filter(function(c){ return !c.off && c.number; }), by = {}, order = [];
+  all.forEach(function(c){ var p = c.holder || 'Без имени'; if (!by[p]){ by[p] = []; order.push(p); } by[p].push(c); });
+  if (order.length){
+    var cur = OX.givePerson && by[OX.givePerson] ? OX.givePerson : '';
+    h += '<div class="fl" style="margin:10px 0 0">Все карты по людям</div><div class="gvp">' + order.map(function(p){
+      return '<button type="button" data-gvp="' + esc(p) + '"' + (p === cur ? ' aria-pressed="true"' : '') + '>' + esc(p) + ' <small>' + by[p].length + '</small></button>'; }).join('') + '</div>';
+    if (cur) h += by[cur].map(function(c){
+      var st = stat(c), free = st.limIn ? st.leftIn : null, note = free === null ? '' : free >= need ? 'можно принять ' + moneyS(free) : '⚠️ не хватит лимита (' + moneyS(free) + ')';
+      return gvRow(c, i, note);
+    }).join('');
+  }
+  return h + '</div>';
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest('#sOx [data-gvp]'); if (!t || !OX) return;
+  var p = t.getAttribute('data-gvp'); OX.givePerson = OX.givePerson === p ? '' : p; vib(8); renderOx();
+});
 document.addEventListener('click', function(e){
   var t = e.target.closest('#sOx [data-gvc],#sOx [data-gvs],#sOx [data-gvall]'); if (!t || !OX) return;
   if (t.hasAttribute('data-gvall')){ OX.giveAll = true; return renderOx(); }

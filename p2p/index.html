@@ -1297,6 +1297,12 @@ details.setg .setb>section.card{margin:8px 0 0}
 /* стекло: поле ввода чата прилипает снизу — ему нужен непрозрачный фон, иначе переписка и кнопки просвечивают и «налазят» */
 :root[data-theme="glass"] #sOx .chatin{background:#151a3a;box-shadow:0 -1px 0 var(--g-glass-line),0 -12px 24px rgba(5,8,22,.55)}
 :root[data-theme="glassl"] #sOx .chatin{background:#F4F5FD;box-shadow:0 -1px 0 rgba(30,33,64,.1),0 -12px 24px rgba(238,240,251,.9)}
+/* продажа: все карты по людям */
+#sOx .gvp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+#sOx .gvp button{min-height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--surface-2);color:var(--ink);font:600 14px/1 var(--f-body)}
+#sOx .gvp button small{color:var(--muted);font-weight:600;margin-left:4px}
+#sOx .gvp button[aria-pressed="true"]{background:var(--accent);color:var(--c-acc-ink,#04201A)}
+#sOx .gvp button[aria-pressed="true"] small{color:inherit;opacity:.75}
 
 </style>
 </head>
@@ -5766,15 +5772,36 @@ function giveList(i){
   if (rec) list.unshift(rec);
   return list;
 }
-function giveCards(i){
-  var list = giveList(i); if (!list.length) return '';
-  var open = OX.giveAll, show = open ? list.slice(0, 12) : list.slice(0, 3);
-  return '<div class="give"><div class="fl" style="margin:0">Дать карту</div>' + show.map(function(x){
-    var c = x.c, n = String(c.number).replace(/\s/g, '');
-    return '<div class="gv' + (c.id === i.rec ? ' rec' : '') + '"><span class="gv-t"><span><b class="mono">' + esc(/^UA/.test(n) ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</b><small>' + esc((c.bank || '') + (c.holder ? ' · ' + c.holder : '')) + (c.id === i.rec ? ' · советует бот' : '') + (x.same ? ' · тот же банк, что у клиента' : '') + (x.free !== null ? ' · можно принять ' + moneyS(x.free) : '') + '</small></span></span>' +
-      '<span class="gv-b"><button type="button" data-gvc="' + esc(c.id) + '" aria-label="Копировать">📋 Копировать</button></span></div>';
-  }).join('') + (list.length > 3 && !open ? '<button type="button" class="link" data-gvall>Ещё ' + (list.length - 3) + '</button>' : '') + '</div>';
+function gvRow(c, i, note){
+  var n = String(c.number).replace(/\s/g, '');
+  return '<div class="gv' + (c.id === i.rec ? ' rec' : '') + '"><span class="gv-t"><span><b class="mono">' + esc(/^UA/.test(n) ? n.slice(0, 6) + '…' + n.slice(-4) : n.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</b><small>' + esc((c.bank || '') + (c.holder ? ' · ' + c.holder : '')) + (c.id === i.rec ? ' · советует бот' : '') + (note ? ' · ' + note : '') + '</small></span></span>' +
+    '<span class="gv-b"><button type="button" data-gvc="' + esc(c.id) + '" aria-label="Копировать">📋 Копировать</button></span></div>';
 }
+function giveCards(i){
+  var list = giveList(i); if (!list.length && !S.cards.length) return '';
+  var need = i.fiat || 0, show = list.slice(0, 3), shown = {};
+  show.forEach(function(x){ shown[x.c.id] = 1; });
+  var h = '<div class="give"><div class="fl" style="margin:0">Дать карту</div>' + show.map(function(x){
+    return gvRow(x.c, i, [x.same ? 'тот же банк, что у клиента' : '', x.free !== null && x.free !== undefined ? 'можно принять ' + moneyS(x.free) : ''].filter(Boolean).join(' · '));
+  }).join('');
+  // все мои карты по людям: нажал на человека — открылись все его карты
+  var all = S.cards.filter(function(c){ return !c.off && c.number; }), by = {}, order = [];
+  all.forEach(function(c){ var p = c.holder || 'Без имени'; if (!by[p]){ by[p] = []; order.push(p); } by[p].push(c); });
+  if (order.length){
+    var cur = OX.givePerson && by[OX.givePerson] ? OX.givePerson : '';
+    h += '<div class="fl" style="margin:10px 0 0">Все карты по людям</div><div class="gvp">' + order.map(function(p){
+      return '<button type="button" data-gvp="' + esc(p) + '"' + (p === cur ? ' aria-pressed="true"' : '') + '>' + esc(p) + ' <small>' + by[p].length + '</small></button>'; }).join('') + '</div>';
+    if (cur) h += by[cur].map(function(c){
+      var st = stat(c), free = st.limIn ? st.leftIn : null, note = free === null ? '' : free >= need ? 'можно принять ' + moneyS(free) : '⚠️ не хватит лимита (' + moneyS(free) + ')';
+      return gvRow(c, i, note);
+    }).join('');
+  }
+  return h + '</div>';
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest('#sOx [data-gvp]'); if (!t || !OX) return;
+  var p = t.getAttribute('data-gvp'); OX.givePerson = OX.givePerson === p ? '' : p; vib(8); renderOx();
+});
 document.addEventListener('click', function(e){
   var t = e.target.closest('#sOx [data-gvc],#sOx [data-gvs],#sOx [data-gvall]'); if (!t || !OX) return;
   if (t.hasAttribute('data-gvall')){ OX.giveAll = true; return renderOx(); }
@@ -6014,7 +6041,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = 'e9be3b6246', UPD_WAIT = false;
+var P2P_BUILD = 'e6c6811806', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
