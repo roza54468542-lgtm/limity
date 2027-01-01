@@ -24,7 +24,8 @@ function create() {
   });
   Menu.setApplicationMenu(null);
   if (st.max) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  // P2P на ноуте сразу открывается на весь экран (F11 — выйти/вернуть)
+  win.once('ready-to-show', () => { win.show(); win.setFullScreen(true); });
   win.loadURL(URL);
   // ссылки на Telegram, OKX, Bybit и т.п. — в обычном браузере
   win.webContents.setWindowOpenHandler(({ url }) => { if (ALLOW.some(r => r.test(url))) return { action: 'allow' }; shell.openExternal(url); return { action: 'deny' }; });
