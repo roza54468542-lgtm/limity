@@ -31,7 +31,7 @@ function renderAe(){
   h += fld('Количество в объявлении', 'aeAmt', String(a.avail), 'USDT', 'decimal', '<div class="note" id="aeTot" style="margin:4px 0 0"></div>');
   h += '<div class="ae-q">' + (buy
       ? '<button type="button" data-aeq="cash"' + (cash > 0 ? '' : ' disabled') + '>💳 Все деньги с карт<small>' + (cash > 0 ? money(cash * 100, true) : 'нет балансов') + '</small></button>'
-      : '<button type="button" data-aeq="all"' + (u.avail > 0 ? '' : ' disabled') + '>🪙 Весь USDT<small>' + (u.avail > 0 ? sp(NF.format(u.avail)) + ' свободно' : 'нет свободного') + '</small></button>') + '</div>';
+      : '<button type="button" data-aeq="all"' + (u.avail > 0 ? '' : ' disabled') + '>💰 Весь USDT<small>' + (u.avail > 0 ? sp(NF.format(u.avail)) + ' свободно' : u.err ? esc(u.err) : u.avail === null || u.avail === undefined ? 'баланс не узнал' : 'нет свободного') + '</small></button>') + '</div>';
   h += fld('…или сумма в гривнах', 'aeUah', '', '₴', 'numeric', '<div class="note" style="margin:4px 0 0">Впиши — посчитаю USDT по цене выше и поставлю такой же макс. ордер.</div>');
   h += '<div class="row2 ae-lim">' + fld('Мин. ордер', 'aeMin', String(Math.round(a.min)), '₴', 'numeric') + fld('Макс. ордер', 'aeMax', String(Math.round(a.max)), '₴', 'numeric') + '</div>';
   h += '<div class="ae-q"><button type="button" data-aeq="maxall">Макс = вся сумма</button></div><p class="note" id="aeMaxWarn" style="margin:0;color:var(--warn)" hidden>Макс. больше суммы объявления — сохраню как всю сумму.</p>';
