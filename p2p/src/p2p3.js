@@ -320,6 +320,7 @@ var _vSummaryQP = vSummary;
 vSummary = function(){
   var h = _vSummaryQP(); qpLoad();
   var k = h.indexOf('</div><div class="sum-grid">');
+  if (k < 0) k = h.lastIndexOf('</div>');
   return k > -1 ? h.slice(0, k) + qpHtml() + h.slice(k) : h + qpHtml();
 };
 document.addEventListener('click', function(e){

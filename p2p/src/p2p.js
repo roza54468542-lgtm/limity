@@ -42,28 +42,8 @@ function vSummary(){
       '<div class="onl2" style="margin-top:10px"><div class="ex">' + EXCH.map(function(x){ var on = exOn(x[0]); return '<button type="button" ' + (on ? 'data-p2go="ads"' : 'disabled') + '>' + exBadge(x[0]) + (on ? (off ? 'скрыта' : 'онлайн') : 'не подключена') + '</button>'; }).join('') + '</div></div></section>';
   }
 
-  // балансы
-  var B = P2.bal || {}, ok = B.okx, cardsBal = 0, hasBal = false, freeOut = 0, freeIn = 0;
-  S.cards.forEach(function(c){ if (c.off) return; var b = cardBal(c); if (b !== null){ cardsBal += b; hasBal = true; } var s = stat(c); if (s.lim) freeOut += s.left; if (s.limIn) freeIn += s.leftIn; });
-  var usdtAll = (ok ? ok.avail : 0) + (B.bybit ? B.bybit.avail : 0);
-  h += '</div><div class="sum-grid">' +
-    '<div class="sum-tile' + (ok ? '' : ' off') + '"><small>' + exBadge('okx') + ' USDT</small><b>' + (ok ? sp(NF.format(ok.avail)) : (B.okxErr ? 'ошибка' : okxOn() ? '…' : 'не подключена')) + '</b><span>' + (ok && ok.frozen ? 'в ордерах ' + sp(NF.format(ok.frozen)) : B.okxErr ? esc(B.okxErr).slice(0, 40) : 'свободно на P2P') + '</span></div>' +
-    (function(){ var bb = B.bybit; if (!exOn('bybit')) return '<div class="sum-tile off"><small>' + exBadge('bybit') + ' USDT</small><b>не подключена</b><span>нет ключа</span></div>'; return '<div class="sum-tile' + (bb ? '' : ' off') + '"><small>' + exBadge('bybit') + ' USDT</small><b>' + (bb ? sp(NF.format(Math.round(bb.avail * 100) / 100)) : B.bybitErr ? 'ошибка' : '…') + '</b><span>' + (bb ? (bb.fromAds ? 'в объявлениях на продажу' : 'на финансовом счёте') : esc(B.bybitErr || '').slice(0, 40)) + '</span></div>'; })() +
-    '<div class="sum-tile"><small>💳 На картах</small><b>' + (hasBal ? money(cardsBal, true) : '—') + '</b><span>' + (hasBal ? 'по последнему подсчёту' : 'сделай подсчёт') + '</span></div>' +
-    '<div class="sum-tile"><small>Всего USDT</small><b>' + sp(NF.format(usdtAll)) + '</b><span>на всех биржах</span></div>' +
-    '<div class="sum-tile"><small>↗️ Можно отправить</small><b>' + moneyS(freeOut) + '</b><span>остаток лимитов</span></div>' +
-    '<div class="sum-tile"><small>↘️ Можно принять</small><b>' + moneyS(freeIn) + '</b><span>остаток лимитов</span></div></div>';
-
-  // открытые ордера
-  var open = S.orders.filter(function(o){ return o.status === 'new'; }).sort(function(a, b){ return (b.created || 0) - (a.created || 0); });
-  h += '<div class="hm-bot"><div class="hm-col">';
-  h += '<section class="card"><h2>Открытые ордера<button class="link" data-p2go="orders">Все</button></h2>' +
-    (open.length ? '<div class="ordl">' + open.slice(0, 5).map(ordRow).join('') + '</div>' : '<div class="empty" style="padding:8px">Открытых ордеров нет.</div>') + '</section>';
-
-  h += '</div><div class="hm-col">';
-  if (okxOn()) h += autoBtnHtml();
-  h += sellRecHtml();
-  return h + '</div></div>';
+  // балансы, открытые ордера, автоторговля, стакан — убраны с «Главной» (есть в «Торговле» и ⚙️ → Разделы)
+  return h + '</div>';
 }
 
 /* ---------- Ордера ---------- */
