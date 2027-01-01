@@ -1348,15 +1348,15 @@ details.setg .setb>section.card{margin:8px 0 0}
 @media (prefers-reduced-motion:reduce){#ptr.go .ptr-w span{animation:ptrShine 1.6s linear infinite}}
 
 /* 🧠 советник */
-.adv .adv-r{padding:10px 0;border-top:1px solid var(--line)}
-.adv .adv-r:first-of-type{border-top:0}
-.adv .adv-r.bad{margin:0 -12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger,#E5484D) 14%,transparent);border-top-color:transparent}
-.adv .adv-t{display:flex;align-items:center;gap:6px;font-size:14px}.adv .adv-t span{margin-left:auto;color:var(--muted);font-size:13px}
-.adv .adv-v{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
-.adv .adv-v>span{font-size:15px}.adv .adv-v b{font-size:20px}.adv .adv-v small{color:var(--muted)}
-.adv .adv-v button{min-height:38px;border:0;border-radius:11px;padding:0 14px;background:var(--navi,#4C8DFF);color:#fff;font:700 14px/1 var(--f-body)}
-.adv .adv-v i{font-style:normal;color:var(--ok,#2FB774);font-size:13px;font-weight:600}
-.adv .adv-w{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+.advc .adv-r{padding:10px 0;border-top:1px solid var(--line)}
+.advc .adv-r:first-of-type{border-top:0}
+.advc .adv-r.bad{margin:0 -12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger,#E5484D) 14%,transparent);border-top-color:transparent}
+.advc .adv-t{display:flex;align-items:center;gap:6px;font-size:14px}.advc .adv-t span{margin-left:auto;color:var(--muted);font-size:13px}
+.advc .adv-v{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.advc .adv-v>span{font-size:15px}.advc .adv-v b{font-size:20px}.advc .adv-v small{color:var(--muted)}
+.advc .adv-v button{min-height:38px;border:0;border-radius:11px;padding:0 14px;background:var(--navi,#4C8DFF);color:#fff;font:700 14px/1 var(--f-body)}
+.advc .adv-v i{font-style:normal;color:var(--ok,#2FB774);font-size:13px;font-weight:600}
+.advc .adv-w{display:block;margin-top:4px;color:var(--muted);font-size:12px}
 
 </style>
 </head>
@@ -6076,7 +6076,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '57c09fdda5', UPD_WAIT = false;
+var P2P_BUILD = '18f1d9ceae', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6361,7 +6361,7 @@ function advDeals(){
 function advCompute(){
   var res = [], deals = advDeals(), now = Date.now(), td = kyivDay();
   var bq = 0, bu = 0; deals.forEach(function(d){ if (d.s === 'b'){ bq += d.q; bu += d.u; } });
-  var avgBuy = bq > 0 ? bu / bq : 0;
+  var avgBuy = bq > 0 ? bu / bq / 100 : 0;   // u — в копейках
   var rate = function(x){ var r = +x.rate || 0; return r > 0 && r <= 1 ? r * 100 : r; };
   var clean = function(list, sd){ if (!Array.isArray(list)) return []; var pr = adPromo(list, sd); return list.filter(function(x, i){ return !x.mine && !pr[i] && !(x.avail > 0 && x.avail < 100) && !(rate(x) > 0 && rate(x) < 90) && x.price > 0; }).map(function(x){ return x.price; }); };
   Object.keys(QP.data).forEach(function(ex){
@@ -6405,7 +6405,7 @@ function advHtml(){
         (same ? '<i>✓ уже так</i>' : '<button type="button" data-advset="' + esc(k) + '" data-advp="' + x.adv + '"' + (QP.busy[k] ? ' disabled' : '') + '>Поставить</button>') + '</div>' +
         '<small class="adv-w">' + esc(x.why) + '</small></div>';
     }).join('');
-  return '<section class="card adv" id="advCard"><h2>🧠 Советник<button class="link" data-advref>Обновить</button></h2>' + body + '</section>';
+  return '<section class="card advc" id="advCard"><h2>🧠 Советник<button class="link" data-advref>Обновить</button></h2>' + body + '</section>';
 }
 function advPaint(){ var el = document.getElementById('advCard'); if (el) el.outerHTML = advHtml(); }
 function advWarn(){

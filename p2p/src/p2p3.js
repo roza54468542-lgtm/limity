@@ -423,7 +423,7 @@ function advDeals(){
 function advCompute(){
   var res = [], deals = advDeals(), now = Date.now(), td = kyivDay();
   var bq = 0, bu = 0; deals.forEach(function(d){ if (d.s === 'b'){ bq += d.q; bu += d.u; } });
-  var avgBuy = bq > 0 ? bu / bq : 0;
+  var avgBuy = bq > 0 ? bu / bq / 100 : 0;   // u — в копейках
   var rate = function(x){ var r = +x.rate || 0; return r > 0 && r <= 1 ? r * 100 : r; };
   var clean = function(list, sd){ if (!Array.isArray(list)) return []; var pr = adPromo(list, sd); return list.filter(function(x, i){ return !x.mine && !pr[i] && !(x.avail > 0 && x.avail < 100) && !(rate(x) > 0 && rate(x) < 90) && x.price > 0; }).map(function(x){ return x.price; }); };
   Object.keys(QP.data).forEach(function(ex){
@@ -467,7 +467,7 @@ function advHtml(){
         (same ? '<i>✓ уже так</i>' : '<button type="button" data-advset="' + esc(k) + '" data-advp="' + x.adv + '"' + (QP.busy[k] ? ' disabled' : '') + '>Поставить</button>') + '</div>' +
         '<small class="adv-w">' + esc(x.why) + '</small></div>';
     }).join('');
-  return '<section class="card adv" id="advCard"><h2>🧠 Советник<button class="link" data-advref>Обновить</button></h2>' + body + '</section>';
+  return '<section class="card advc" id="advCard"><h2>🧠 Советник<button class="link" data-advref>Обновить</button></h2>' + body + '</section>';
 }
 function advPaint(){ var el = document.getElementById('advCard'); if (el) el.outerHTML = advHtml(); }
 function advWarn(){
