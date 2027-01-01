@@ -484,3 +484,11 @@ details.setg>summary .chev{margin-left:auto;color:var(--muted);font-size:22px;tr
 details.setg[open]>summary .chev{transform:rotate(90deg)}
 details.setg .setb{padding:0 8px 8px}
 details.setg .setb>section.card{margin:8px 0 0}
+/* ⚡ быстрая цена */
+.qp .qp-r{display:grid;grid-template-columns:1fr 52px 74px 52px;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.qp .qp-r:first-of-type{border-top:0}
+.qp .qp-n{display:flex;flex-direction:column;gap:2px;font-weight:600;font-size:14px;min-width:0}
+.qp .qp-n small{color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp button[data-qp]{min-height:44px;border:0;border-radius:12px;background:var(--surface-2);color:var(--ink);font:700 15px/1 var(--f-body)}
+.qp button[data-qp]:active{transform:scale(.96)}
+.qp .qp-p{text-align:center;font:700 18px/1 var(--f-body);font-variant-numeric:tabular-nums}

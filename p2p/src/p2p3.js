@@ -283,3 +283,50 @@ document.addEventListener('toggle', function(e){
   var d = e.target; if (!d || !d.matches || !d.matches('details.setg')) return;
   PR.setOpen = PR.setOpen || {go:1}; if (d.open) PR.setOpen[d.getAttribute('data-setg')] = 1; else delete PR.setOpen[d.getAttribute('data-setg')]; savePrefs();
 }, true);
+
+/* ================= ⚡ Быстрая цена на главной: ±5 копеек одним нажатием ================= */
+var QP = {at:0, busy:{}, data:{}};
+function qpLoad(force){
+  if (QP.loading || (!force && Date.now() - QP.at < 60000)) return;
+  QP.loading = true;
+  var exs = EXCH.map(function(x){ return x[0]; }).filter(function(x){ return exOn(x) && (x === 'okx' || x === 'bybit'); });
+  Promise.all(exs.map(function(ex){ return okxReq((ex === 'bybit' ? '/bybit' : '') + '/ads').then(function(r){ QP.data[ex] = r; }).catch(function(e){ QP.data[ex] = {err:e.message}; }); }))
+    .then(function(){ QP.at = Date.now(); QP.loading = false; qpPaint(); });
+}
+function qpRows(){
+  var rows = [];
+  Object.keys(QP.data).forEach(function(ex){
+    var r = QP.data[ex] || {};
+    ['sell', 'buy'].forEach(function(sd){ (r[sd] || []).forEach(function(a){ if (a.hidden || (typeof isForkAd === 'function' && isForkAd(a.id))) return; rows.push({ex:ex, side:sd, a:a}); }); });
+  });
+  return rows;
+}
+function qpHtml(){
+  if (!okxOn()) return '';
+  var rows = qpRows();
+  var errs = Object.keys(QP.data).filter(function(ex){ return QP.data[ex] && QP.data[ex].err; }).map(function(ex){ return (ex === 'bybit' ? 'Bybit' : 'OKX') + ': ' + QP.data[ex].err; });
+  var body = !QP.at ? '<div class="note" style="margin:0">Загружаю объявления…</div>' : !rows.length ? '<div class="note" style="margin:0">' + (errs.length ? esc(errs.join(' · ')) : 'Нет показанных объявлений.') + '</div>' :
+    rows.map(function(x){ var k = x.ex + ':' + x.a.id, b = QP.busy[k];
+      return '<div class="qp-r"><span class="qp-n">' + exBadge(x.ex) + ' ' + (x.side === 'sell' ? 'Продажа' : 'Покупка') + (x.a.methods ? '<small>' + esc(String(x.a.methods).split(',')[0]) + '</small>' : '') + '</span>' +
+        '<button type="button" data-qp="-0.05" data-qpk="' + esc(k) + '"' + (b ? ' disabled' : '') + '>−5</button><b class="qp-p">' + (b ? '…' : x.a.price.toFixed(2)) + '</b><button type="button" data-qp="0.05" data-qpk="' + esc(k) + '"' + (b ? ' disabled' : '') + '>+5</button></div>'; }).join('');
+  return '<section class="card qp" id="qpCard"><h2>⚡ Быстрая цена<button class="link" data-qpref>Обновить</button></h2>' + body + '</section>';
+}
+function qpPaint(){ var el = document.getElementById('qpCard'); if (el) el.outerHTML = qpHtml(); }
+var _vSummaryQP = vSummary;
+vSummary = function(){
+  var h = _vSummaryQP(); qpLoad();
+  var k = h.indexOf('</div><div class="sum-grid">');
+  return k > -1 ? h.slice(0, k) + qpHtml() + h.slice(k) : h + qpHtml();
+};
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-qpref]')){ qpLoad(true); return; }
+  var t = e.target.closest('[data-qp]'); if (!t) return;
+  var k = t.getAttribute('data-qpk'), ex = k.split(':')[0], id = k.slice(ex.length + 1), d = +t.getAttribute('data-qp');
+  var row = qpRows().filter(function(x){ return x.ex === ex && x.a.id === id; })[0]; if (!row || QP.busy[k]) return;
+  var np = Math.round((row.a.price + d) * 100) / 100;
+  QP.busy[k] = 1; qpPaint(); vib(10);
+  okxReq((ex === 'bybit' ? '/bybit' : '') + '/adprice', {id:id, price:np}).then(function(r){
+    row.a.price = np; if (r && r.id && r.id !== id){ row.a.id = String(r.id); }
+    toast('✅ ' + (ex === 'bybit' ? 'Bybit' : 'OKX') + ' ' + (row.side === 'sell' ? 'продажа' : 'покупка') + ': ' + np.toFixed(2));
+  }).catch(function(err){ toast('⚠️ ' + err.message, 6000); }).then(function(){ delete QP.busy[k]; qpPaint(); QP.at = Date.now() - 50000; });
+});
