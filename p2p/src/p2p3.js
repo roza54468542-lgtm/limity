@@ -3,11 +3,11 @@
 var AE = null;
 function cardsCash(){ var s = 0; S.cards.forEach(function(c){ if (c.off) return; var b = cardBal(c); if (b !== null && b > 0) s += b; }); return s / 100; }
 function openAdEd(id){
-  AE = {id:id, ad:null, usdt:null, err:null, busy:false};
+  AE = {id:id, ad:null, usdt:null, err:null, busy:false, ex:(AD && AD.ex) || 'okx'};
   var side = AD && AD.side;
   $('#aeTitle').textContent = side === 'buy' ? 'Покупка USDT' : 'Продажа USDT';
   openSheet('sAdEd'); renderAe();
-  okxReq('/adget?id=' + encodeURIComponent(id)).then(function(j){ if (!AE || AE.id !== id) return; AE.ad = j.ad; AE.usdt = j.usdt; renderAe(); })
+  okxReq((AE.ex === 'bybit' ? '/bybit' : '') + '/adget?id=' + encodeURIComponent(id)).then(function(j){ if (!AE || AE.id !== id) return; AE.ad = j.ad; AE.usdt = j.usdt; renderAe(); })
     .catch(function(e){ if (AE && AE.id === id){ AE.err = e.message; renderAe(); } });
 }
 function aeNum(id){ var v = String(($('#' + id) || {}).value || '').replace(/\s/g, '').replace(',', '.'); return v === '' ? NaN : +v; }
@@ -39,7 +39,7 @@ function renderAe(){
   h += '<details class="ae-more"><summary>Требования к клиенту и тексты</summary>' +
     '<div class="row2 ae-lim">' + fld('Мин. сделок у клиента', 'aeOrd', String(a.minOrders || 0), '', 'numeric') + fld('Мин. % завершения', 'aeRate', String(Math.round((a.minRate <= 1 ? a.minRate * 100 : a.minRate) || 0)), '%', 'numeric') + '</div>' +
     '<div class="col"><div class="fl">Условия (видят все)</div><label class="field"><textarea id="aeRem" rows="3" maxlength="1000">' + esc(a.remark) + '</textarea></label></div>' +
-    '<div class="col"><div class="fl">Автосообщение при новом ордере</div><label class="field"><textarea id="aeMsg" rows="2" maxlength="1000">' + esc(a.autoMsg) + '</textarea></label></div></details>';
+    (a.noAutoMsg ? '' : '<div class="col"><div class="fl">Автосообщение при новом ордере</div><label class="field"><textarea id="aeMsg" rows="2" maxlength="1000">' + esc(a.autoMsg) + '</textarea></label></div>') + '</details>';
   h += '<button type="button" class="btn" data-aesave>Сохранить объявление</button>';
   h += '<button type="button" class="btn ghost sm" data-aetog="' + (adHidden(a) ? 1 : 0) + '">' + (adHidden(a) ? '▶️ Показать объявление' : '⏸ Скрыть объявление') + '</button>';
   if (a.type && a.type !== 'limit') h += '<p class="note" style="margin:0;color:var(--warn)">Это плавающая цена (от курса). Сохранение поставит фиксированную цену из поля выше.</p>';
@@ -67,27 +67,27 @@ document.addEventListener('click', function(e){
   }
   if (t.hasAttribute('data-aetog')){
     var on = t.getAttribute('data-aetog') === '1'; t.disabled = true;
-    return okxReq('/adstatus', {id:AE.id, on:on}).then(function(){ AE.ad.hidden = !on; AE.ad.status = on ? 'active' : 'hidden'; toast(on ? '🟢 Объявление показано' : '⏸ Объявление скрыто'); renderAe(); loadAds(); }).catch(function(err){ toast('OKX: ' + err.message, 5000); t.disabled = false; });
+    return okxReq((AE.ex === 'bybit' ? '/bybit' : '') + '/adstatus', {id:AE.id, on:on}).then(function(){ AE.ad.hidden = !on; AE.ad.status = on ? 'active' : 'hidden'; toast(on ? '🟢 Объявление показано' : '⏸ Объявление скрыто'); renderAe(); loadAds(); }).catch(function(err){ toast('OKX: ' + err.message, 5000); t.disabled = false; });
   }
   if (t.hasAttribute('data-aesave')){
     var body = {id:AE.id, price:pr, amount:aeNum('aeAmt'), min:aeNum('aeMin'), max:aeNum('aeMax'), pay:AE.pay};
-    if ($('#aeOrd')){ body.minOrders = aeNum('aeOrd'); body.minRate = aeNum('aeRate'); body.remark = $('#aeRem').value; body.autoMsg = $('#aeMsg').value; }
+    if ($('#aeOrd')){ body.minOrders = aeNum('aeOrd'); body.minRate = aeNum('aeRate'); body.remark = $('#aeRem').value; if ($('#aeMsg')) body.autoMsg = $('#aeMsg').value; }
     if (!(body.price > 10)) return toast('Проверь цену');
     if (!(body.amount > 0)) return toast('Проверь количество USDT');
     if (!(body.min > 0)) return toast('Проверь мин. ордер');
     if (!(body.max > 0)) body.max = Math.floor(body.amount * body.price);
-    if (AE.busy) return; AE.busy = true; t.disabled = true; t.textContent = 'Сохраняю на OKX…';
-    okxReq('/adedit', body).then(function(r){
+    var exN = AE.ex === 'bybit' ? 'Bybit' : 'OKX';
+    if (AE.busy) return; AE.busy = true; t.disabled = true; t.textContent = 'Сохраняю на ' + exN + '…';
+    okxReq((AE.ex === 'bybit' ? '/bybit' : '') + '/adedit', body).then(function(r){
       vib([20, 40, 20]); toast('✅ Сохранено: ' + r.price.toFixed(2) + ' ₴, ' + sp(NF.format(r.amount)) + ' USDT, ' + moneyS(r.min * 100) + '–' + moneyS(r.max * 100), 4500);
       closeSheet(); setTimeout(loadAds, 600);
-    }).catch(function(err){ toast('OKX: ' + err.message, 6000); }).then(function(){ if (AE){ AE.busy = false; } t.disabled = false; t.textContent = 'Сохранить объявление'; });
+    }).catch(function(err){ toast(exN + ': ' + err.message, 6000); }).then(function(){ if (AE){ AE.busy = false; } t.disabled = false; t.textContent = 'Сохранить объявление'; });
   }
 });
 /* кнопка «Всё объявление» на каждой карточке во вкладке «Объявления» */
 var _renderAds2 = renderAds;
 renderAds = function(){
   _renderAds2();
-  if (AD && AD.ex === 'bybit') return;   // полный редактор пока только для OKX
   document.querySelectorAll('#adMine .adc[data-adid]').forEach(function(c){
     if (c.querySelector('[data-aded]')) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ae-open'; b.setAttribute('data-aded', c.getAttribute('data-adid'));
