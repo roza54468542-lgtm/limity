@@ -220,7 +220,7 @@ if (APK){
   // экран входа: телефон помощника — только уведомления банков, без входа в P2P
   (function(){ var lg = document.getElementById('login'); if (!lg) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.style.marginTop = '14px'; b.textContent = '📱 Это телефон помощника — подключить уведомления банков'; b.onclick = function(){ APK.openSetup(); }; (lg.querySelector('form') || lg).appendChild(b); })();
   // новая версия APK
-  setTimeout(function(){ fetch('../android/version.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(v){ if (v && v.code > APK.versionCode()) toast('📱 Вышло обновление приложения — Ещё → Телефоны с банками → Скачать', 8000); }).catch(function(){}); }, 6000);
+  setTimeout(function(){ fetch('../android/version.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(v){ if (v && v.code > APK.versionCode()) toast('📱 Вышло обновление приложения — ⚙️ → Разделы → Телефоны с банками → Скачать', 8000); }).catch(function(){}); }, 6000);
 }
 
 /* ================= навигация: «Торговля» = Объявления · Ордера · Чаты; «Ещё» убрано в Настройки ================= */
