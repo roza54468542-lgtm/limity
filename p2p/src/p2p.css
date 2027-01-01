@@ -457,3 +457,30 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
 }
 :root[data-theme="glassl"] .logo{color:#F1F5F9}
 :root[data-theme="glass"] .logo,:root[data-theme="glassl"] .logo{background:linear-gradient(135deg,#5B40D6,#0E8A9E);box-shadow:inset 0 0 0 1px var(--g-glass-line)}
+
+/* ===== вкладка «Торговля»: подвкладки над нижним меню ===== */
+.tsub{position:fixed;left:0;right:0;bottom:calc(var(--navh,64px) + env(safe-area-inset-bottom,0px));z-index:29;display:flex;gap:6px;padding:6px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tsub[hidden]{display:none}
+.tsub button{flex:1;min-height:40px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:600 14px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px}
+.tsub button[aria-current="page"]{background:var(--surface-2);color:var(--ink)}
+.tsub .bdg{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font:700 11px/18px var(--f-body)}
+html.in-trade main,html.in-trade #view{padding-bottom:calc(var(--navh,64px) + 64px + env(safe-area-inset-bottom,0px))}
+.nav .tab{position:relative}
+.nav .tab .nbdg{position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font:700 10px/16px var(--f-body)}
+.nav .tab .nbdg[hidden]{display:none}
+@media (min-width:900px){
+  .tsub{left:var(--sidew,240px);right:0;bottom:0;padding:8px 24px;justify-content:center}
+  .tsub button{flex:0 1 220px}
+  html.in-trade main,html.in-trade #view{padding-bottom:80px}
+}
+/* ===== настройки по разделам ===== */
+details.setg{margin:0 0 10px;border-radius:var(--r-lg,18px);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+details.setg>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;min-height:56px}
+details.setg>summary::-webkit-details-marker{display:none}
+details.setg>summary .ic{font-size:20px;width:28px;text-align:center}
+details.setg>summary b{display:block;font:600 16px/1.2 var(--f-body);color:var(--ink)}
+details.setg>summary small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+details.setg>summary .chev{margin-left:auto;color:var(--muted);font-size:22px;transition:transform .2s}
+details.setg[open]>summary .chev{transform:rotate(90deg)}
+details.setg .setb{padding:0 8px 8px}
+details.setg .setb>section.card{margin:8px 0 0}

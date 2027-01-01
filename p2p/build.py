@@ -26,18 +26,17 @@ def rx(pattern, new):
 ICON = lambda d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'
 TABS = [
     ('home', 'Главная', '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>'),
-    ('orders', 'Ордера', '<path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 0 1 2-2z"/><path d="M9 9h6M9 13h4"/>'),
-    ('ads', '<span class="tl">Объявления</span><span class="ts">Объявл.</span>', '<path d="M4 18V9M10 18V5M16 18v-7M22 18H2"/>'),
+    ('trade', 'Торговля<span class="nbdg" id="navTradeBdg" hidden></span>', '<path d="M7 7h11l-3-3M17 17H6l3 3"/>'),
     ('cards', 'Карты', '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>'),
     ('profit', 'Профит', '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
-    ('chats', 'Чаты', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
-    ('more', 'Ещё', '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
 ]
 nav = ('  <nav class="nav" aria-label="Разделы">\n    <div class="in">\n'
        '      <div class="brand desk"><span class="logo" style="font:800 13px/1 var(--f-display);display:grid;place-items:center">P2P</span>P2P</div>\n'
        + ''.join('      <button class="tab" data-tab="%s"%s>%s%s</button>\n' % (k, ' aria-current="page"' if k == 'home' else '', ICON(d), t) for k, t, d in TABS)
+       + '      <button class="tab desk" data-tab="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>\n'
        + '      <button class="tab desk fsl" id="fsBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fsTxt">На весь экран</span></button>\n'
        + '    </div>\n  </nav>\n'
+       '  <div class="tsub" id="tsub" hidden role="tablist" aria-label="Торговля"><button type="button" data-tab="ads">Объявления</button><button type="button" data-tab="orders">Ордера<span class="bdg" id="tradeBadge" hidden></span></button><button type="button" data-tab="chats">Чаты</button></div>\n'
        '  <button class="fabx" id="fab" aria-label="Добавить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span hidden id="fabTxt"></span></button>\n')
 
 # --- шапка документа ---
@@ -66,12 +65,14 @@ rep('<div class="toast" id="toast"', sheets + '<div class="toast" id="toast"')
 rep("  if (!S.ready.c || !S.ready.o) return;\n  var v = $('#view')",
     "  if (!S.ready.c || !S.ready.o) return;\n  if (S.view === 'ads' && !enter && document.getElementById('adMine')) return;\n  var v = $('#view')")
 rep("  var html = S.view === 'hist' ? vHist() : S.view === 'settings' ? vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();",
-    "  var html = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsCard() + vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();\n  if (S.view === 'ads' && okxOn()) setTimeout(enterAds, 0);")
+    "  var html = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsView() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();\n  if (S.view === 'ads' && okxOn()) setTimeout(enterAds, 0);")
 rep("  $('#topSub').textContent = S.view === 'cards' && S.person ?",
     "  $('#fab').hidden = !(S.view === 'cards' || S.view === 'profit' || S.view === 'warm' || S.view === 'hist');\n  $('#topSub').textContent = S.view === 'home' ? cap(new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'})) : S.view === 'cards' && S.person ?")
 # вкладка «Ещё» подсвечивается и для её подразделов
 rep("  document.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view)",
-    "  var navV = {hist:'more', warm:'more', settings:'more', clients:'more', appeals:'more'}[S.view] || S.view;\n  document.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === navV)")
+    "  var navV = {hist:'settings', warm:'settings', more:'settings', clients:'settings', appeals:'settings', ads:'trade', orders:'trade', chats:'trade'}[S.view] || S.view;\n  document.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === navV)")
+rep("else b.removeAttribute('aria-current'); });\n}\nvar personPushed", "else b.removeAttribute('aria-current'); });\n  if (typeof p2pNav === 'function') p2pNav();\n}\nvar personPushed")
+rep("{clients:'more', appeals:'more', settings:'more', hist:'more', warm:'more', auto:'more', debts:'more', fop:'more'}", "{clients:'settings', appeals:'settings', hist:'settings', warm:'settings', auto:'settings', more:'settings'}")
 # кнопка «Объявления и стакан» ведёт на вкладку
 rep("function openAds(){\n  if (!okxOn()) return toast('Сначала подключи OKX в настройках');",
     "function openAds(){\n  if (!okxOn()) return toast('Сначала подключи OKX в настройках');\n  if (document.querySelector('.sheet.on')) closeSheet();\n  return go('ads');")

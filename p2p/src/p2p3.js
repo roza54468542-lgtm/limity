@@ -174,9 +174,6 @@ function phonesHtml2(){
   h += '<section class="card" style="margin:0"><h2>Другой телефон (Настя, папа…)</h2><p class="note" style="margin:0">Установи там APK, открой «Уведомления банков» (на экране входа или долгим нажатием на значок) и введи код.</p><div class="chips">' +
     hs.map(function(x){ return '<button type="button" class="chip" data-phcode="' + esc(x) + '">Код для: ' + esc(x) + '</button>'; }).join('') + '</div>' +
     (PH.code ? '<div class="ph-code"><b class="mono">' + esc(PH.code.code) + '</b><small>для «' + esc(PH.code.who) + '» · действует 30 минут, один раз</small></div>' : '') + '</section>';
-  h += '<section class="card" style="margin:0"><h2>⌚ Браслет Xiaomi</h2><p class="note" style="margin:0">Открой «P2P» на браслете — там будет код из 6 цифр. Введи его сюда.</p>' +
-    '<div class="row" style="gap:8px;margin-top:8px"><input id="phBandCode" inputmode="numeric" maxlength="7" placeholder="123 456" style="flex:1;font-size:20px;letter-spacing:2px;text-align:center"><button type="button" class="btn sm" data-phband>Подключить</button></div>' +
-    '<a class="btn sm ghost ph-dl" style="margin-top:8px" href="https://github.com/roza54468542-lgtm/limity/releases/download/band/p2p-band.rpk" target="_blank" rel="noopener">⬇️ Файл для браслета (.rpk)</a></section>';
   h += '<section class="card" style="margin:0"><h2>Подключённые</h2>' + (L === null ? '<p class="note">Загружаю…</p>' : L.error ? '<p class="note">Не получилось: ' + esc(L.error) + '</p>' :
     (L.devices.length ? L.devices.map(function(d){ return '<div class="ph-dev"><span><b>' + esc(d.kind === 'band' ? d.name : d.who) + '</b><small>' + (d.last ? 'на связи ' + new Date(d.last).toLocaleString('ru', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'ещё не присылал') + '</small></span><button type="button" class="btn sm ghost" data-phdel="' + esc(d.id) + '">Отключить</button></div>'; }).join('') : '<p class="note" style="margin:0">Пока ни одного.</p>') +
     (L.log && L.log.length ? '<div class="fl" style="margin-top:8px">Последние уведомления</div>' + L.log.slice(0, 10).map(function(r){ return '<div class="ph-log"><small>' + esc((r.at || '').slice(5, 16).replace('T', ' ')) + ' · ' + esc(r.who || '') + ' · ' + esc(r.app || '') + '</small>' + esc(((r.title || '') + ' ' + (r.text || '')).slice(0, 90)) + '<b>' + esc(r.res || '') + '</b></div>'; }).join('') : '')) + '</section>';
@@ -225,3 +222,64 @@ if (APK){
   // новая версия APK
   setTimeout(function(){ fetch('../android/version.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(v){ if (v && v.code > APK.versionCode()) toast('📱 Вышло обновление приложения — Ещё → Телефоны с банками → Скачать', 8000); }).catch(function(){}); }, 6000);
 }
+
+/* ================= навигация: «Торговля» = Объявления · Ордера · Чаты; «Ещё» убрано в Настройки ================= */
+var TRADE_V = {ads:1, orders:1, chats:1};
+function p2pNav(){
+  var tr = !!TRADE_V[S.view], ts = document.getElementById('tsub');
+  if (tr && PR.tradeSub !== S.view){ PR.tradeSub = S.view; savePrefs(); }
+  document.documentElement.classList.toggle('in-trade', tr);
+  if (ts){ ts.hidden = !tr; ts.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+  var tb = document.querySelector('.nav [data-tab="trade"]'); if (tb){ if (tr) tb.setAttribute('aria-current', 'page'); else tb.removeAttribute('aria-current'); }
+  var n = (typeof S.orders !== 'undefined' ? (S.orders || []).filter(function(o){ return o.status === 'new'; }).length : 0), bd = document.getElementById('tradeBadge');
+  if (bd){ bd.textContent = n ? String(n) : ''; bd.hidden = !n; }
+  var nb = document.getElementById('navTradeBdg'); if (nb){ nb.textContent = n ? String(n) : ''; nb.hidden = !n; }
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest('.nav [data-tab="trade"]'); if (!t) return;
+  e.stopPropagation(); e.preventDefault();
+  go(TRADE_V[PR.tradeSub] ? PR.tradeSub : 'ads');
+}, true);
+
+/* ================= настройки по разделам ================= */
+var SET_GROUPS = [
+  ['go', '🧭', 'Разделы', 'История, прогрев, клиенты, апелляции, телефоны'],
+  ['look', '🎨', 'Внешний вид', 'Тема, форма, плотность, шкала, цвета банков', /^(Оформление|P2P|Шкала лимитов|Цвета банков)$/],
+  ['chat', '💬', 'Чат и автоответчик', 'Автоответ, шаблоны, быстрые фразы, звук', /^Чат с клиентами$/],
+  ['trade', '🤖', 'Торговля и автоматика', 'Автоторговля, автоматика, комиссии банков', /^(Автоторговля|Автоматика|Комиссии)/],
+  ['tg', '🔔', 'Telegram и помощники', 'Кто может присылать квитанции', /Telegram/],
+  ['prof', '📈', 'Профит', 'Стартовый остаток, цели, советы', /^(Профит|Как считаются советы)$/],
+  ['rcpt', '🧾', 'Квитанции', 'Как читаются скрины оплат', /^Квитанции$/],
+  ['base', '🗄', 'Аккаунт и база', 'Вход, выход, данные', /^База$/],
+  ['etc', '⋯', 'Прочее', '', null]
+];
+function p2pGoList(){
+  var it = function(go, ic, t, s){ return '<button type="button" data-p2go="' + go + '"><span class="ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small></span></button>'; };
+  return '<div class="more">' +
+    it('hist', '🧾', 'История', 'Все переводы и записи по картам') +
+    it('warm', '🔥', 'Прогрев карт', 'Покупки для прогрева, в том числе из уведомлений') +
+    it('auto', '🤖', 'Автоторговля', 'Место в стакане, суммы, смена') +
+    it('clients', '👥', 'Клиенты', 'История, заметки, чёрный список') +
+    it('appeals', '⚖️', 'Апелляции', 'Спорные ордера со статусом и заметками') +
+    it('phones', '📱', 'Телефоны с банками', 'Подключить телефон, заряд, последние уведомления') +
+    '</div>';
+}
+function p2pSettingsView(){
+  var tmp = document.createElement('div'); tmp.innerHTML = p2pSettingsCard() + vSettings();
+  var bins = {}; SET_GROUPS.forEach(function(g){ bins[g[0]] = []; });
+  Array.prototype.slice.call(tmp.children).forEach(function(sec){
+    var h = sec.querySelector('h2'), title = h ? h.childNodes[0] && h.childNodes[0].textContent.trim() || h.textContent.trim() : '';
+    if (!h && sec.querySelector('[data-p2go]')) return;   // старая кнопка «Телефоны» — теперь в «Разделах»
+    var g = SET_GROUPS.filter(function(x){ return x[4] && x[4].test(title); })[0];
+    bins[g ? g[0] : 'etc'].push(sec.outerHTML);
+  });
+  bins.go = ['<section class="card">' + p2pGoList() + '</section>'];
+  var open = PR.setOpen || {go:1};
+  return SET_GROUPS.filter(function(g){ return bins[g[0]].length; }).map(function(g){
+    return '<details class="setg" data-setg="' + g[0] + '"' + (open[g[0]] ? ' open' : '') + '><summary><span class="ic">' + g[1] + '</span><span><b>' + g[2] + '</b>' + (g[3] ? '<small>' + g[3] + '</small>' : '') + '</span><span class="chev">›</span></summary><div class="setb">' + bins[g[0]].join('') + '</div></details>';
+  }).join('') + '<p class="note" style="text-align:center">Настройки всегда здесь — ⚙️ справа вверху.</p>';
+}
+document.addEventListener('toggle', function(e){
+  var d = e.target; if (!d || !d.matches || !d.matches('details.setg')) return;
+  PR.setOpen = PR.setOpen || {go:1}; if (d.open) PR.setOpen[d.getAttribute('data-setg')] = 1; else delete PR.setOpen[d.getAttribute('data-setg')]; savePrefs();
+}, true);

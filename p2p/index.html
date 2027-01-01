@@ -1260,6 +1260,33 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
 :root[data-theme="glassl"] .logo{color:#F1F5F9}
 :root[data-theme="glass"] .logo,:root[data-theme="glassl"] .logo{background:linear-gradient(135deg,#5B40D6,#0E8A9E);box-shadow:inset 0 0 0 1px var(--g-glass-line)}
 
+/* ===== вкладка «Торговля»: подвкладки над нижним меню ===== */
+.tsub{position:fixed;left:0;right:0;bottom:calc(var(--navh,64px) + env(safe-area-inset-bottom,0px));z-index:29;display:flex;gap:6px;padding:6px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tsub[hidden]{display:none}
+.tsub button{flex:1;min-height:40px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:600 14px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px}
+.tsub button[aria-current="page"]{background:var(--surface-2);color:var(--ink)}
+.tsub .bdg{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font:700 11px/18px var(--f-body)}
+html.in-trade main,html.in-trade #view{padding-bottom:calc(var(--navh,64px) + 64px + env(safe-area-inset-bottom,0px))}
+.nav .tab{position:relative}
+.nav .tab .nbdg{position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font:700 10px/16px var(--f-body)}
+.nav .tab .nbdg[hidden]{display:none}
+@media (min-width:900px){
+  .tsub{left:var(--sidew,240px);right:0;bottom:0;padding:8px 24px;justify-content:center}
+  .tsub button{flex:0 1 220px}
+  html.in-trade main,html.in-trade #view{padding-bottom:80px}
+}
+/* ===== настройки по разделам ===== */
+details.setg{margin:0 0 10px;border-radius:var(--r-lg,18px);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+details.setg>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;min-height:56px}
+details.setg>summary::-webkit-details-marker{display:none}
+details.setg>summary .ic{font-size:20px;width:28px;text-align:center}
+details.setg>summary b{display:block;font:600 16px/1.2 var(--f-body);color:var(--ink)}
+details.setg>summary small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+details.setg>summary .chev{margin-left:auto;color:var(--muted);font-size:22px;transition:transform .2s}
+details.setg[open]>summary .chev{transform:rotate(90deg)}
+details.setg .setb{padding:0 8px 8px}
+details.setg .setb>section.card{margin:8px 0 0}
+
 </style>
 </head>
 <body>
@@ -1310,15 +1337,14 @@ html.apk button,html.apk .nav,html.apk .chip,html.apk .sum-tile,html.apk .h,html
     <div class="in">
       <div class="brand desk"><span class="logo" style="font:800 13px/1 var(--f-display);display:grid;place-items:center">P2P</span>P2P</div>
       <button class="tab" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>Главная</button>
-      <button class="tab" data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 0 1 2-2z"/><path d="M9 9h6M9 13h4"/></svg>Ордера</button>
-      <button class="tab" data-tab="ads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V9M10 18V5M16 18v-7M22 18H2"/></svg><span class="tl">Объявления</span><span class="ts">Объявл.</span></button>
+      <button class="tab" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>Торговля<span class="nbdg" id="navTradeBdg" hidden></span></button>
       <button class="tab" data-tab="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>Карты</button>
       <button class="tab" data-tab="profit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Профит</button>
-      <button class="tab" data-tab="chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Чаты</button>
-      <button class="tab" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>Ещё</button>
+      <button class="tab desk" data-tab="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
       <button class="tab desk fsl" id="fsBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fsTxt">На весь экран</span></button>
     </div>
   </nav>
+  <div class="tsub" id="tsub" hidden role="tablist" aria-label="Торговля"><button type="button" data-tab="ads">Объявления</button><button type="button" data-tab="orders">Ордера<span class="bdg" id="tradeBadge" hidden></span></button><button type="button" data-tab="chats">Чаты</button></div>
   <button class="fabx" id="fab" aria-label="Добавить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span hidden id="fabTxt"></span></button>
 </div>
 
@@ -2421,7 +2447,7 @@ function render(enter){
   if (!S.ready.c || !S.ready.o) return;
   if (S.view === 'ads' && !enter && document.getElementById('adMine')) return;
   var v = $('#view'), focusQ = document.activeElement && document.activeElement.id === 'q', pos = focusQ ? document.activeElement.selectionStart : 0;
-  var html = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsCard() + vSettings() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();
+  var html = S.view === 'home' ? vSummary() : S.view === 'orders' ? vOrders() : S.view === 'ads' ? vAdsPage() : S.view === 'chats' ? vChats() : S.view === 'more' ? vMore() : S.view === 'clients' ? vClients() : S.view === 'appeals' ? vAppeals() : S.view === 'hist' ? vHist() : S.view === 'settings' ? p2pSettingsView() : S.view === 'profit' ? PROF.view() : S.view === 'warm' ? vWarm() : vCards();
   if (S.view === 'ads' && okxOn()) setTimeout(enterAds, 0);
   // ничего не поменялось — не трогаем экран (раньше страница перерисовывалась на каждое обновление базы и «дёргалась»)
   if (!enter && html === v.__html && v.className.indexOf('v-' + S.view) > -1) return;
@@ -2444,8 +2470,9 @@ function render(enter){
   $('#fab').hidden = !(S.view === 'cards' || S.view === 'profit' || S.view === 'warm' || S.view === 'hist');
   $('#topSub').textContent = S.view === 'home' ? cap(new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'})) : S.view === 'cards' && S.person ? (function(){ var n = S.cards.filter(function(c){ return holderOf(c) === S.person; }).length; return n + ' ' + plural(n, 'карта', 'карты', 'карт'); })() : S.view === 'cards' ? cap(new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'})) : '';
   var ft = $('#fabTxt'); if (ft) ft.textContent = S.view === 'profit' ? 'Добавить сделку' : S.view === 'warm' ? 'Добавить покупку' : 'Добавить перевод';
-  var navV = {hist:'more', warm:'more', settings:'more', clients:'more', appeals:'more'}[S.view] || S.view;
+  var navV = {hist:'settings', warm:'settings', more:'settings', clients:'settings', appeals:'settings', ads:'trade', orders:'trade', chats:'trade'}[S.view] || S.view;
   document.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === navV) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (typeof p2pNav === 'function') p2pNav();
 }
 var personPushed = false;
 function go(v){
@@ -2537,7 +2564,7 @@ document.addEventListener('keydown', function(e){
   var a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value){ a.blur(); return; }
   if (S.view === 'cards' && S.person){ leavePerson(); return; }
-  var up = typeof vMore === 'function' ? {clients:'more', appeals:'more', settings:'more', hist:'more', warm:'more', auto:'more', debts:'more', fop:'more'} : {hist:'cards', settings:'cards', warm:'cards'};
+  var up = typeof vMore === 'function' ? {clients:'settings', appeals:'settings', hist:'settings', warm:'settings', auto:'settings', more:'settings'} : {hist:'cards', settings:'cards', warm:'cards'};
   if (up[S.view]) go(up[S.view]);
 });
 
@@ -5976,7 +6003,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '7b772987db', UPD_WAIT = false;
+var P2P_BUILD = '697754bf44', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6012,9 +6039,6 @@ function phonesHtml2(){
   h += '<section class="card" style="margin:0"><h2>Другой телефон (Настя, папа…)</h2><p class="note" style="margin:0">Установи там APK, открой «Уведомления банков» (на экране входа или долгим нажатием на значок) и введи код.</p><div class="chips">' +
     hs.map(function(x){ return '<button type="button" class="chip" data-phcode="' + esc(x) + '">Код для: ' + esc(x) + '</button>'; }).join('') + '</div>' +
     (PH.code ? '<div class="ph-code"><b class="mono">' + esc(PH.code.code) + '</b><small>для «' + esc(PH.code.who) + '» · действует 30 минут, один раз</small></div>' : '') + '</section>';
-  h += '<section class="card" style="margin:0"><h2>⌚ Браслет Xiaomi</h2><p class="note" style="margin:0">Открой «P2P» на браслете — там будет код из 6 цифр. Введи его сюда.</p>' +
-    '<div class="row" style="gap:8px;margin-top:8px"><input id="phBandCode" inputmode="numeric" maxlength="7" placeholder="123 456" style="flex:1;font-size:20px;letter-spacing:2px;text-align:center"><button type="button" class="btn sm" data-phband>Подключить</button></div>' +
-    '<a class="btn sm ghost ph-dl" style="margin-top:8px" href="https://github.com/roza54468542-lgtm/limity/releases/download/band/p2p-band.rpk" target="_blank" rel="noopener">⬇️ Файл для браслета (.rpk)</a></section>';
   h += '<section class="card" style="margin:0"><h2>Подключённые</h2>' + (L === null ? '<p class="note">Загружаю…</p>' : L.error ? '<p class="note">Не получилось: ' + esc(L.error) + '</p>' :
     (L.devices.length ? L.devices.map(function(d){ return '<div class="ph-dev"><span><b>' + esc(d.kind === 'band' ? d.name : d.who) + '</b><small>' + (d.last ? 'на связи ' + new Date(d.last).toLocaleString('ru', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'ещё не присылал') + '</small></span><button type="button" class="btn sm ghost" data-phdel="' + esc(d.id) + '">Отключить</button></div>'; }).join('') : '<p class="note" style="margin:0">Пока ни одного.</p>') +
     (L.log && L.log.length ? '<div class="fl" style="margin-top:8px">Последние уведомления</div>' + L.log.slice(0, 10).map(function(r){ return '<div class="ph-log"><small>' + esc((r.at || '').slice(5, 16).replace('T', ' ')) + ' · ' + esc(r.who || '') + ' · ' + esc(r.app || '') + '</small>' + esc(((r.title || '') + ' ' + (r.text || '')).slice(0, 90)) + '<b>' + esc(r.res || '') + '</b></div>'; }).join('') : '')) + '</section>';
@@ -6063,6 +6087,67 @@ if (APK){
   // новая версия APK
   setTimeout(function(){ fetch('../android/version.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(v){ if (v && v.code > APK.versionCode()) toast('📱 Вышло обновление приложения — Ещё → Телефоны с банками → Скачать', 8000); }).catch(function(){}); }, 6000);
 }
+
+/* ================= навигация: «Торговля» = Объявления · Ордера · Чаты; «Ещё» убрано в Настройки ================= */
+var TRADE_V = {ads:1, orders:1, chats:1};
+function p2pNav(){
+  var tr = !!TRADE_V[S.view], ts = document.getElementById('tsub');
+  if (tr && PR.tradeSub !== S.view){ PR.tradeSub = S.view; savePrefs(); }
+  document.documentElement.classList.toggle('in-trade', tr);
+  if (ts){ ts.hidden = !tr; ts.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+  var tb = document.querySelector('.nav [data-tab="trade"]'); if (tb){ if (tr) tb.setAttribute('aria-current', 'page'); else tb.removeAttribute('aria-current'); }
+  var n = (typeof S.orders !== 'undefined' ? (S.orders || []).filter(function(o){ return o.status === 'new'; }).length : 0), bd = document.getElementById('tradeBadge');
+  if (bd){ bd.textContent = n ? String(n) : ''; bd.hidden = !n; }
+  var nb = document.getElementById('navTradeBdg'); if (nb){ nb.textContent = n ? String(n) : ''; nb.hidden = !n; }
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest('.nav [data-tab="trade"]'); if (!t) return;
+  e.stopPropagation(); e.preventDefault();
+  go(TRADE_V[PR.tradeSub] ? PR.tradeSub : 'ads');
+}, true);
+
+/* ================= настройки по разделам ================= */
+var SET_GROUPS = [
+  ['go', '🧭', 'Разделы', 'История, прогрев, клиенты, апелляции, телефоны'],
+  ['look', '🎨', 'Внешний вид', 'Тема, форма, плотность, шкала, цвета банков', /^(Оформление|P2P|Шкала лимитов|Цвета банков)$/],
+  ['chat', '💬', 'Чат и автоответчик', 'Автоответ, шаблоны, быстрые фразы, звук', /^Чат с клиентами$/],
+  ['trade', '🤖', 'Торговля и автоматика', 'Автоторговля, автоматика, комиссии банков', /^(Автоторговля|Автоматика|Комиссии)/],
+  ['tg', '🔔', 'Telegram и помощники', 'Кто может присылать квитанции', /Telegram/],
+  ['prof', '📈', 'Профит', 'Стартовый остаток, цели, советы', /^(Профит|Как считаются советы)$/],
+  ['rcpt', '🧾', 'Квитанции', 'Как читаются скрины оплат', /^Квитанции$/],
+  ['base', '🗄', 'Аккаунт и база', 'Вход, выход, данные', /^База$/],
+  ['etc', '⋯', 'Прочее', '', null]
+];
+function p2pGoList(){
+  var it = function(go, ic, t, s){ return '<button type="button" data-p2go="' + go + '"><span class="ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small></span></button>'; };
+  return '<div class="more">' +
+    it('hist', '🧾', 'История', 'Все переводы и записи по картам') +
+    it('warm', '🔥', 'Прогрев карт', 'Покупки для прогрева, в том числе из уведомлений') +
+    it('auto', '🤖', 'Автоторговля', 'Место в стакане, суммы, смена') +
+    it('clients', '👥', 'Клиенты', 'История, заметки, чёрный список') +
+    it('appeals', '⚖️', 'Апелляции', 'Спорные ордера со статусом и заметками') +
+    it('phones', '📱', 'Телефоны с банками', 'Подключить телефон, заряд, последние уведомления') +
+    '</div>';
+}
+function p2pSettingsView(){
+  var tmp = document.createElement('div'); tmp.innerHTML = p2pSettingsCard() + vSettings();
+  var bins = {}; SET_GROUPS.forEach(function(g){ bins[g[0]] = []; });
+  Array.prototype.slice.call(tmp.children).forEach(function(sec){
+    var h = sec.querySelector('h2'), title = h ? h.childNodes[0] && h.childNodes[0].textContent.trim() || h.textContent.trim() : '';
+    if (!h && sec.querySelector('[data-p2go]')) return;   // старая кнопка «Телефоны» — теперь в «Разделах»
+    var g = SET_GROUPS.filter(function(x){ return x[4] && x[4].test(title); })[0];
+    bins[g ? g[0] : 'etc'].push(sec.outerHTML);
+  });
+  bins.go = ['<section class="card">' + p2pGoList() + '</section>'];
+  var open = PR.setOpen || {go:1};
+  return SET_GROUPS.filter(function(g){ return bins[g[0]].length; }).map(function(g){
+    return '<details class="setg" data-setg="' + g[0] + '"' + (open[g[0]] ? ' open' : '') + '><summary><span class="ic">' + g[1] + '</span><span><b>' + g[2] + '</b>' + (g[3] ? '<small>' + g[3] + '</small>' : '') + '</span><span class="chev">›</span></summary><div class="setb">' + bins[g[0]].join('') + '</div></details>';
+  }).join('') + '<p class="note" style="text-align:center">Настройки всегда здесь — ⚙️ справа вверху.</p>';
+}
+document.addEventListener('toggle', function(e){
+  var d = e.target; if (!d || !d.matches || !d.matches('details.setg')) return;
+  PR.setOpen = PR.setOpen || {go:1}; if (d.open) PR.setOpen[d.getAttribute('data-setg')] = 1; else delete PR.setOpen[d.getAttribute('data-setg')]; savePrefs();
+}, true);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self && !window.__PREVIEW__){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
