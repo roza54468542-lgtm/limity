@@ -6056,7 +6056,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '3018288ddd', UPD_WAIT = false;
+var P2P_BUILD = 'daef24bd60', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6138,7 +6138,7 @@ if (APK){
   // экран входа: телефон помощника — только уведомления банков, без входа в P2P
   (function(){ var lg = document.getElementById('login'); if (!lg) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.style.marginTop = '14px'; b.textContent = '📱 Это телефон помощника — подключить уведомления банков'; b.onclick = function(){ APK.openSetup(); }; (lg.querySelector('form') || lg).appendChild(b); })();
   // новая версия APK
-  setTimeout(function(){ fetch('../android/version.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(v){ if (v && v.code > APK.versionCode()) toast('📱 Вышло обновление приложения — ⚙️ → Разделы → Телефоны с банками → Скачать', 8000); }).catch(function(){}); }, 6000);
+  setTimeout(function(){ fetch('../android/version.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(v){ if (v && v.code > APK.versionCode() && PR.apkSeen !== v.code){ PR.apkSeen = v.code; savePrefs(); toast('📱 Вышла версия ' + (v.name || '') + ' приложения P2P — скачать: ⚙️ → Разделы → Телефоны с банками. Больше не напомню', 9000); } }).catch(function(){}); }, 6000);
 }
 
 /* ================= навигация: «Торговля» = Объявления · Ордера · Чаты; «Ещё» убрано в Настройки ================= */
