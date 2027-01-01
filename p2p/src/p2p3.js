@@ -400,3 +400,101 @@ document.addEventListener('click', function(e){
     dy = 0;
   });
 })();
+
+/* ================= 🧠 Советник курса: по стакану и сделкам за сегодня+вчера ================= */
+var ADV = {at:0, book:{}, warn:{}};
+var ADV_SPREAD = 0.70;
+function advLoad(force){
+  if (ADV.loading || (!force && Date.now() - ADV.at < 5 * 60000)) return;
+  var exs = EXCH.map(function(x){ return x[0]; }).filter(function(x){ return exOn(x) && (x === 'okx' || x === 'bybit'); });
+  if (!exs.length) return;
+  ADV.loading = true;
+  var jobs = [];
+  exs.forEach(function(ex){ ['sell', 'buy'].forEach(function(sd){
+    jobs.push(okxReq((ex === 'bybit' ? '/bybit' : '') + '/book?side=' + sd).then(function(r){ ADV.book[ex + ':' + sd] = r.ads || []; }).catch(function(e){ ADV.book[ex + ':' + sd] = {err:e.message}; }));
+  }); });
+  Promise.all(jobs).then(function(){ ADV.at = Date.now(); ADV.loading = false; advPaint(); advWarn(); });
+}
+function advDeals(){
+  var out = [], from = Date.now() - 2 * 86400000, PS = (typeof PROF !== 'undefined' && PROF.state) || {};
+  Object.keys(PS.months || {}).forEach(function(m){ var d = PS.months[m] || {}; Object.keys(d).forEach(function(id){ var x = d[id]; if (x && typeof x === 'object' && x.t >= from && x.q > 0 && x.u > 0 && !x.hid) out.push({t:x.t, s:x.s, q:+x.q, u:+x.u, ex:x.src === 'bybit' || /^okxbb_/.test(id) ? 'bybit' : 'okx'}); }); });
+  return out;
+}
+function advCompute(){
+  var res = [], deals = advDeals(), now = Date.now(), td = kyivDay();
+  var bq = 0, bu = 0; deals.forEach(function(d){ if (d.s === 'b'){ bq += d.q; bu += d.u; } });
+  var avgBuy = bq > 0 ? bu / bq : 0;
+  var rate = function(x){ var r = +x.rate || 0; return r > 0 && r <= 1 ? r * 100 : r; };
+  var clean = function(list, sd){ if (!Array.isArray(list)) return []; var pr = adPromo(list, sd); return list.filter(function(x, i){ return !x.mine && !pr[i] && !(x.avail > 0 && x.avail < 100) && !(rate(x) > 0 && rate(x) < 90) && x.price > 0; }).map(function(x){ return x.price; }); };
+  Object.keys(QP.data).forEach(function(ex){
+    var r = QP.data[ex] || {}; if (r.err) return;
+    var mine = function(sd, fork){ return (r[sd] || []).filter(function(a){ var f = typeof isForkAd === 'function' && isForkAd(a.id); return !a.hidden && a.price > 0 && (fork ? f : !f); }); };
+    var sells = mine('sell'), buys = mine('buy'), forks = mine('sell', true);
+    var ps = clean(ADV.book[ex + ':sell'], 'sell'), pb = clean(ADV.book[ex + ':buy'], 'buy');
+    var last = function(s){ var t = 0; deals.forEach(function(d){ if (d.ex === ex && d.s === s && kyivDay(d.t) === td && d.t > t) t = d.t; }); return t; };
+    var idle = function(s){ var t = last(s); return t ? Math.round((now - t) / 60000) : null; };
+    var mySell = sells.length ? Math.min.apply(null, sells.map(function(a){ return a.price; })) : 0;
+    var myBuy = buys.length ? Math.max.apply(null, buys.map(function(a){ return a.price; })) : 0;
+    var r2 = function(v){ return Math.round(v * 100) / 100; };
+    var sellAdv = 0;
+    if (ps.length){
+      var iS = idle('s'), place = iS !== null && iS < 30 ? 5 : iS !== null && iS < 60 ? 3 : 1;
+      var tgt = ps[Math.min(place, ps.length) - 1] - 0.01, floor = Math.max(avgBuy ? avgBuy + ADV_SPREAD : 0, myBuy ? myBuy + ADV_SPREAD : 0);
+      sellAdv = r2(Math.max(tgt, floor));
+      sells.forEach(function(a){ res.push({ex:ex, side:'sell', a:a, adv:sellAdv, why:'спред ' + (myBuy ? (sellAdv - myBuy).toFixed(2) : '—') + ' · без ордеров ' + (iS === null ? 'сегодня не было' : iS + ' мин') + (sellAdv === r2(floor) && floor > tgt ? ' · упёрся в спред 0.70' : ' · цель топ-' + place)}); });
+    }
+    if (pb.length && buys.length){
+      var base = mySell || sellAdv, cap = base ? base - ADV_SPREAD : 99, tb = pb[0] + 0.01, iB = idle('b');
+      var bAdv = r2(Math.min(cap, tb));
+      buys.forEach(function(a){ res.push({ex:ex, side:'buy', a:a, adv:bAdv, why:'спред ' + (base ? (base - bAdv).toFixed(2) : '—') + ' · без ордеров ' + (iB === null ? 'сегодня не было' : iB + ' мин')}); });
+    }
+    if (ps.length && forks.length){
+      var fa = r2(Math.max(ps[0] - 0.01, avgBuy ? avgBuy + ADV_SPREAD : 0));
+      forks.forEach(function(a){ res.push({ex:ex, side:'sell', fork:true, a:a, adv:fa, why:'вилка: первое место' + (avgBuy ? ' · средняя закупка ' + avgBuy.toFixed(2) : '')}); });
+    }
+  });
+  return res;
+}
+function advHtml(){
+  if (!okxOn()) return '';
+  advLoad();
+  var rows = !ADV.at ? null : advCompute();
+  var body = rows === null ? '<div class="note" style="margin:0">Смотрю стакан…</div>' : !rows.length ? '<div class="note" style="margin:0">Нет данных: нет показанных объявлений или стакан не загрузился.</div>' :
+    rows.map(function(x){
+      var d = Math.round((x.a.price - x.adv) * 100), bad = Math.abs(d) >= 10, same = Math.abs(d) < 1, k = x.ex + ':' + x.a.id;
+      return '<div class="adv-r' + (bad ? ' bad' : '') + '"><div class="adv-t">' + exBadge(x.ex) + ' <b>' + (x.fork ? 'Вилка' : x.side === 'sell' ? 'Продажа' : 'Покупка') + '</b> <span>сейчас ' + x.a.price.toFixed(2) + '</span></div>' +
+        '<div class="adv-v"><span>стань <b>' + x.adv.toFixed(2) + '</b>' + (same ? '' : ' <small>(' + (d > 0 ? '−' : '+') + Math.abs(d) + ' коп)</small>') + '</span>' +
+        (same ? '<i>✓ уже так</i>' : '<button type="button" data-advset="' + esc(k) + '" data-advp="' + x.adv + '"' + (QP.busy[k] ? ' disabled' : '') + '>Поставить</button>') + '</div>' +
+        '<small class="adv-w">' + esc(x.why) + '</small></div>';
+    }).join('');
+  return '<section class="card adv" id="advCard"><h2>🧠 Советник<button class="link" data-advref>Обновить</button></h2>' + body + '</section>';
+}
+function advPaint(){ var el = document.getElementById('advCard'); if (el) el.outerHTML = advHtml(); }
+function advWarn(){
+  if (S.view !== 'home') return;
+  advCompute().forEach(function(x){
+    var d = Math.round((x.a.price - x.adv) * 100), k = x.ex + ':' + x.side + (x.fork ? ':f' : '');
+    if (Math.abs(d) < 10 || Date.now() - (ADV.warn[k] || 0) < 3600000) return;
+    ADV.warn[k] = Date.now();
+    toast('🧠 ' + (x.ex === 'bybit' ? 'Bybit' : 'OKX') + ' ' + (x.fork ? 'вилка' : x.side === 'sell' ? 'продажа' : 'покупка') + ': сейчас ' + x.a.price.toFixed(2) + ', советую ' + x.adv.toFixed(2), 7000);
+  });
+}
+var _vSummaryADV = vSummary;
+vSummary = function(){
+  var h = _vSummaryADV(), k = h.indexOf('</section>');
+  return k > -1 ? h.slice(0, k + 10) + advHtml() + h.slice(k + 10) : advHtml() + h;
+};
+var _qpPaintADV = qpPaint;
+qpPaint = function(){ _qpPaintADV(); advPaint(); };
+setInterval(function(){ if (typeof shown !== 'undefined' && shown && document.visibilityState === 'visible' && S.view === 'home'){ qpLoad(true); advLoad(true); } }, 5 * 60000);
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-advref]')){ ADV.at = 0; advLoad(true); qpLoad(true); advPaint(); return; }
+  var b = e.target.closest('[data-advset]'); if (!b) return;
+  var k = b.getAttribute('data-advset'), np = +b.getAttribute('data-advp'), ex = k.split(':')[0], id = k.slice(ex.length + 1);
+  var row = qpRows().concat([]).find(function(x){ return x.ex + ':' + x.a.id === k; });
+  var ad = row ? row.a : ((QP.data[ex] || {}).sell || []).concat((QP.data[ex] || {}).buy || []).find(function(a){ return a.id === id; });
+  if (!ad || QP.busy[k]) return;
+  QP.busy[k] = 1; advPaint(); vib(10);
+  okxReq((ex === 'bybit' ? '/bybit' : '') + '/adprice', {id:id, price:np}).then(function(r){ ad.price = np; if (r && r.id && r.id !== id) ad.id = String(r.id); toast('✅ Поставил ' + np.toFixed(2)); })
+    .catch(function(err){ toast('⚠️ ' + err.message, 6000); }).then(function(){ delete QP.busy[k]; qpPaint(); });
+});

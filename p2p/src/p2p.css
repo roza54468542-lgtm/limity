@@ -534,9 +534,9 @@ details.setg .setb>section.card{margin:8px 0 0}
 .tsub button[aria-current="page"]{opacity:1;background:color-mix(in srgb,var(--navi) 24%,var(--surface-2))!important;color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--navi)}
 
 /* потянуть вниз — обновить */
-#ptr{position:fixed;top:0;left:0;right:0;height:0;opacity:0;overflow:hidden;z-index:60;background:linear-gradient(var(--bg) 60%,transparent);display:flex;align-items:flex-end;justify-content:center;pointer-events:none;padding-top:env(safe-area-inset-top)}
+#ptr{position:fixed;top:0;left:0;right:0;height:0;opacity:0;overflow:visible;z-index:60;background:none;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;padding-top:env(safe-area-inset-top)}
 #ptr .ptr-w{display:flex;gap:3px;padding-bottom:14px;font:800 30px/1 var(--f-head,var(--f-body));letter-spacing:.02em}
-#ptr .ptr-w span{display:inline-block;background:linear-gradient(100deg,var(--muted) 0%,var(--muted) 35%,var(--navi,#4C8DFF) 50%,var(--muted) 65%,var(--muted) 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(6px) scale(.9);transition:transform .2s}
+#ptr .ptr-w span{display:inline-block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35));background:linear-gradient(100deg,var(--muted) 0%,var(--muted) 35%,var(--navi,#4C8DFF) 50%,var(--muted) 65%,var(--muted) 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(6px) scale(.9);transition:transform .2s}
 #ptr.ready .ptr-w span{transform:none}
 #ptr.go .ptr-w span{animation:ptrWave 1s ease-in-out infinite,ptrShine 1.1s linear infinite}
 #ptr.go .ptr-w span:nth-child(2){animation-delay:.12s,.12s}
@@ -544,3 +544,14 @@ details.setg .setb>section.card{margin:8px 0 0}
 @keyframes ptrWave{0%,100%{transform:translateY(0)}35%{transform:translateY(-7px)}70%{transform:translateY(2px)}}
 @keyframes ptrShine{from{background-position:100% 0}to{background-position:-50% 0}}
 @media (prefers-reduced-motion:reduce){#ptr.go .ptr-w span{animation:ptrShine 1.6s linear infinite}}
+
+/* 🧠 советник */
+.adv .adv-r{padding:10px 0;border-top:1px solid var(--line)}
+.adv .adv-r:first-of-type{border-top:0}
+.adv .adv-r.bad{margin:0 -12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger,#E5484D) 14%,transparent);border-top-color:transparent}
+.adv .adv-t{display:flex;align-items:center;gap:6px;font-size:14px}.adv .adv-t span{margin-left:auto;color:var(--muted);font-size:13px}
+.adv .adv-v{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.adv .adv-v>span{font-size:15px}.adv .adv-v b{font-size:20px}.adv .adv-v small{color:var(--muted)}
+.adv .adv-v button{min-height:38px;border:0;border-radius:11px;padding:0 14px;background:var(--navi,#4C8DFF);color:#fff;font:700 14px/1 var(--f-body)}
+.adv .adv-v i{font-style:normal;color:var(--ok,#2FB774);font-size:13px;font-weight:600}
+.adv .adv-w{display:block;margin-top:4px;color:var(--muted);font-size:12px}
