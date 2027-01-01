@@ -506,3 +506,10 @@ details.setg .setb>section.card{margin:8px 0 0}
 :root[data-theme="glass"] .field:focus-within,:root[data-theme="glassl"] .field:focus-within{border-color:var(--g-blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--g-blue) 30%,transparent)}
 :root[data-theme="glass"] :is(input,textarea):not(.field *):focus,:root[data-theme="glassl"] :is(input,textarea):not(.field *):focus{outline:none;box-shadow:0 0 0 2px var(--g-blue)}
 :root[data-theme="glass"] :is(button,a,summary,[tabindex]):focus-visible,:root[data-theme="glassl"] :is(button,a,summary,[tabindex]):focus-visible{outline:2px solid var(--g-blue);outline-offset:2px}
+
+.qp .qp-all{display:grid;grid-template-columns:1fr repeat(6,minmax(0,44px));gap:5px;align-items:center;padding:2px 0 10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.qp .qp-all span{font-weight:600;font-size:13.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp .qp-all button{min-height:42px;border:0;border-radius:11px;background:var(--surface-2);color:var(--ink);font:700 14px/1 var(--f-body);padding:0}
+.qp .qp-all button.m{color:var(--muted)}
+.qp .qp-all button:active{transform:scale(.95)}
+@media (max-width:380px){.qp .qp-all{grid-template-columns:repeat(6,1fr)}.qp .qp-all span{grid-column:1/-1}}
