@@ -507,7 +507,8 @@ details.setg .setb>section.card{margin:8px 0 0}
 :root[data-theme="glass"] :is(input,textarea):not(.field *):focus,:root[data-theme="glassl"] :is(input,textarea):not(.field *):focus{outline:none;box-shadow:0 0 0 2px var(--g-blue)}
 :root[data-theme="glass"] :is(button,a,summary,[tabindex]):focus-visible,:root[data-theme="glassl"] :is(button,a,summary,[tabindex]):focus-visible{outline:2px solid var(--g-blue);outline-offset:2px}
 
-.qp .qp-all{display:grid;grid-template-columns:1fr repeat(6,minmax(0,44px));gap:5px;align-items:center;padding:5px 0}
+.qp .qp-all{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;align-items:center;padding:5px 0}
+.qp .qp-all span{grid-column:1/-1;color:var(--muted);font-size:12.5px!important}
 .qp .qp-all+.qp-r{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
 .qp .qp-all span{font-weight:600;font-size:13.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qp .qp-all button{min-height:42px;border:0;border-radius:11px;background:var(--surface-2);color:var(--ink);font:700 14px/1 var(--f-body);padding:0}
