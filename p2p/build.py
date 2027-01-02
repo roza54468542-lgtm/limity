@@ -30,9 +30,17 @@ TABS = [
     ('cards', 'Карты', '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>'),
     ('profit', 'Профит', '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
 ]
+
+TTABS = [
+    ('tback', 'Назад', '<path d="M15 5l-7 7 7 7"/>'),
+    ('ads', 'Объявления', '<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6"/>'),
+    ('orders', 'Ордера<span class="nbdg" id="navOrdBdg" hidden></span>', '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/>'),
+    ('chats', 'Чаты', '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z"/>'),
+]
 nav = ('  <nav class="nav" aria-label="Разделы">\n    <div class="in">\n'
        '      <div class="brand desk"><span class="logo" style="font:800 13px/1 var(--f-display);display:grid;place-items:center">P2P</span>P2P</div>\n'
        + ''.join('      <button class="tab" data-tab="%s"%s>%s%s</button>\n' % (k, ' aria-current="page"' if k == 'home' else '', ICON(d), t) for k, t, d in TABS)
+       + ''.join('      <button class="tab ttab" data-tab="%s">%s%s</button>\n' % (k, ICON(d), t) for k, t, d in TTABS)
        + '      <button class="tab desk" data-tab="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>\n'
        + '      <button class="tab desk fsl" id="fsBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fsTxt">На весь экран</span></button>\n'
        + '    </div>\n  </nav>\n'

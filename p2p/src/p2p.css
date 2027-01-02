@@ -563,3 +563,13 @@ details.setg .setb>section.card{margin:8px 0 0}
 #sBk .bk-m{display:flex;flex-wrap:wrap;gap:6px}#sBk .bk-m span{background:var(--surface-2);border-radius:999px;padding:6px 11px;font-size:13.5px;font-weight:600}
 #sBk .bk-r{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}#sBk .bk-r span{color:var(--muted)}#sBk .bk-r b{text-align:right}
 #sBk .bk-rem{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:14px;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+
+/* телефон: в «Торговле» нижнее меню превращается в ← · Объявления · Ордера · Чаты */
+.nav .ttab{display:none}
+@media (max-width:899px){
+  html.in-trade .nav .tab:not(.ttab){display:none}
+  html.in-trade .nav .ttab{display:flex}
+  html.in-trade .tsub{display:none!important}
+  html.in-trade .nav .ttab[data-tab="tback"]{flex:0 0 64px;opacity:.8}
+  html.in-trade main,html.in-trade #view{padding-bottom:calc(var(--navh,64px) + 16px + env(safe-area-inset-bottom,0px))}
+}

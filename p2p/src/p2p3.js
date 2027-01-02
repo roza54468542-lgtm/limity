@@ -224,17 +224,28 @@ if (APK){
 }
 
 /* ================= навигация: «Торговля» = Объявления · Ордера · Чаты; «Ещё» убрано в Настройки ================= */
-var TRADE_V = {ads:1, orders:1, chats:1};
+var TRADE_V = {ads:1, orders:1, chats:1}, NAV_LAST = 'home';
 function p2pNav(){
   var tr = !!TRADE_V[S.view], ts = document.getElementById('tsub');
   if (tr && PR.tradeSub !== S.view){ PR.tradeSub = S.view; savePrefs(); }
+  if (!tr && /^(home|cards|profit)$/.test(S.view || '')) NAV_LAST = S.view;
+  document.querySelectorAll('.nav .ttab[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.documentElement.classList.toggle('in-trade', tr);
   if (ts){ ts.hidden = !tr; ts.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
   var tb = document.querySelector('.nav [data-tab="trade"]'); if (tb){ if (tr) tb.setAttribute('aria-current', 'page'); else tb.removeAttribute('aria-current'); }
   var n = (typeof S.orders !== 'undefined' ? (S.orders || []).filter(function(o){ return o.status === 'new'; }).length : 0), bd = document.getElementById('tradeBadge');
   if (bd){ bd.textContent = n ? String(n) : ''; bd.hidden = !n; }
   var nb = document.getElementById('navTradeBdg'); if (nb){ nb.textContent = n ? String(n) : ''; nb.hidden = !n; }
+  var ob = document.getElementById('navOrdBdg'); if (ob){ ob.textContent = n ? String(n) : ''; ob.hidden = !n; }
 }
+document.addEventListener('click', function(e){
+  var bk = e.target.closest('.nav [data-tab="tback"]'); if (!bk) return;
+  e.stopPropagation(); e.preventDefault(); vib(8); go(NAV_LAST || 'home');
+}, true);
+document.addEventListener('click', function(e){
+  var tt = e.target.closest('.nav .ttab[data-tab]'); if (!tt || tt.getAttribute('data-tab') === 'tback') return;
+  e.stopPropagation(); e.preventDefault(); go(tt.getAttribute('data-tab'));
+}, true);
 document.addEventListener('click', function(e){
   var t = e.target.closest('.nav [data-tab="trade"]'); if (!t) return;
   e.stopPropagation(); e.preventDefault();
