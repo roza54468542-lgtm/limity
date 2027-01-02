@@ -37,9 +37,12 @@ public class BankListener extends NotificationListenerService {
     // пока слушатель жив — обновляем виджет каждые 3 минуты
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable tick = new Runnable() { public void run() { P2PWidget.refresh(BankListener.this); h.postDelayed(this, 3 * 60000); } };
+    // уведомления P2P (ордера и прочее) — каждые 30 секунд, пока слушатель жив
+    private final Runnable evTick = new Runnable() { public void run() { Events.poll(BankListener.this); h.postDelayed(this, 30000); } };
     @Override public void onListenerConnected() {
         super.onListenerConnected();
         h.removeCallbacks(tick); h.postDelayed(tick, 5000);
+        h.removeCallbacks(evTick); h.postDelayed(evTick, 8000);
         if (bat == null) {
             bat = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { battery(i); } };
             Intent i = registerReceiver(bat, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -48,7 +51,7 @@ public class BankListener extends NotificationListenerService {
         ex.execute(this::flush);
     }
     @Override public void onListenerDisconnected() {
-        h.removeCallbacks(tick);
+        h.removeCallbacks(tick); h.removeCallbacks(evTick);
         if (bat != null) { try { unregisterReceiver(bat); } catch (Exception ignored) {} bat = null; }
         super.onListenerDisconnected();
     }
