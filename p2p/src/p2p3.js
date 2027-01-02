@@ -498,3 +498,41 @@ document.addEventListener('click', function(e){
   okxReq((ex === 'bybit' ? '/bybit' : '') + '/adprice', {id:id, price:np}).then(function(r){ ad.price = np; if (r && r.id && r.id !== id) ad.id = String(r.id); toast('✅ Поставил ' + np.toFixed(2)); })
     .catch(function(err){ toast('⚠️ ' + err.message, 6000); }).then(function(){ delete QP.busy[k]; qpPaint(); });
 });
+
+/* ---------- подробности чужого объявления в стакане ---------- */
+(function(){
+  var sh = document.createElement('section'); sh.className = 'sheet'; sh.id = 'sBk'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+  sh.innerHTML = '<div class="grab"></div><div class="sh-h"><h3 id="bkTitle">Объявление</h3><button type="button" class="x" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="bkBody"></div>';
+  document.body.appendChild(sh);
+  sh.addEventListener('click', function(e){ if (e.target.closest('[data-close]')) closeSheet(); });
+})();
+function bkDetail(x, pos){
+  var ex = (AD && AD.ex) === 'bybit' ? 'Bybit' : 'OKX', r = +x.rate || 0; if (r > 0 && r <= 1) r = r * 100;
+  var row = function(k, v){ return v === '' || v === null || v === undefined ? '' : '<div class="bk-r"><span>' + k + '</span><b>' + v + '</b></div>'; };
+  var mins = function(v){ v = +v || 0; if (!v) return ''; if (v > 1000) v = Math.round(v / 60000 * 10) / 10; return v + ' мин'; };
+  var meth = String(x.methods || '').split(/\s*[,·]\s*/).filter(Boolean);
+  $('#bkTitle').textContent = (x.mine ? 'Твоё объявление' : (x.nick || 'Объявление')) + ' · ' + ex;
+  $('#bkBody').innerHTML =
+    '<div class="bk-top"><div><small>Курс</small><b>' + x.price.toFixed(2) + '</b></div><div><small>Место</small><b>' + (pos || '—') + '</b></div><div><small>Доступно</small><b>' + (x.avail ? sp(NF.format(Math.round(x.avail))) + ' USDT' : '—') + '</b></div></div>' +
+    '<section class="card" style="margin:10px 0"><h2>Банки</h2>' + (meth.length ? '<div class="bk-m">' + meth.map(function(m){ return '<span>' + esc(m) + '</span>'; }).join('') + '</div>' : '<div class="note" style="margin:0">Биржа не сказала</div>') + '</section>' +
+    '<section class="card" style="margin:10px 0"><h2>Условия</h2>' +
+      row('Лимит', x.max ? moneyS(x.min * 100) + ' – ' + moneyS(x.max * 100) : '') +
+      row('Время на оплату', x.payTime ? x.payTime + ' мин' : '') +
+      row('Требования к клиенту', x.prefs ? esc(x.prefs) : '') +
+      (x.remark ? '<div class="bk-rem">' + esc(x.remark).replace(/\n/g, '<br>') + '</div>' : '<div class="note" style="margin:6px 0 0">Текста условий нет</div>') + '</section>' +
+    '<section class="card" style="margin:10px 0"><h2>Продавец</h2>' +
+      row('Ник', esc(x.nick || '—')) +
+      row('Сделок', x.orders ? sp(NF.format(x.orders)) + (x.total && x.total !== x.orders ? ' (всего ' + sp(NF.format(x.total)) + ')' : '') : '') +
+      row('Завершает', r ? Math.round(r) + '%' : '') +
+      row('Отпускает в среднем', mins(x.release)) + row('Платит в среднем', mins(x.pay)) +
+      row('Статус', x.online === true ? '🟢 онлайн' : x.online === false ? '⚪ офлайн' : '') +
+      row('Тип', x.merchant ? esc(x.merchant) : '') +
+    '</section>';
+  openSheet('sBk');
+}
+document.addEventListener('click', function(e){
+  var r = e.target.closest('#adBook .bkr[data-bi]'); if (!r || !AD || !AD.book || !AD.book.ads) return;
+  var i = +r.getAttribute('data-bi'), x = AD.book.ads[i]; if (!x) return;
+  var pos = (r.querySelector('.bn') || {}).textContent || '';
+  vib(8); bkDetail(x, pos === '⭐' ? 'реклама' : pos);
+});

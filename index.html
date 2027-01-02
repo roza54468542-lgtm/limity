@@ -3520,7 +3520,7 @@ function renderAds(){
   if (!AD) return;
   setSeg($('#adSide'), AD.side === 'buy' ? 1 : 0); pressSet($('#adSide'), 'data-ads', AD.side);
   var m = AD.mine || {}, mine = (m[AD.side] || []).slice().sort(function(a, b){ var ma = /mono|моно|пумб|pumb/i.test(a.methods || '') ? 0 : 1, mb = /mono|моно|пумб|pumb/i.test(b.methods || '') ? 0 : 1; return ma - mb || String(a.methods || '').localeCompare(String(b.methods || '')) || (a.min || 0) - (b.min || 0); });
-  var offN = 0; if (AD.ex === 'bybit'){ offN = mine.filter(adHidden).length; mine = AD.showOff ? mine.filter(function(a){ return !adHidden(a); }).concat(mine.filter(adHidden)) : mine.filter(function(a){ return !adHidden(a); }); }   // снятые объявления Bybit свёрнуты внизу
+  var offN = 0; if (AD.ex === 'bybit'){ var gone = function(a){ return adHidden(a) && !a.offHid; }; /* скрытые «выходом из онлайна» — на месте, остальные снятые свёрнуты вниз */ offN = mine.filter(gone).length; mine = AD.showOff ? mine.filter(function(a){ return !gone(a); }).concat(mine.filter(gone)) : mine.filter(function(a){ return !gone(a); }); }   // снятые объявления Bybit свёрнуты внизу
   var mm0 = AD.mine || {}, mainS = typeof mainOf === 'function' ? mainOf((mm0.sell || []).filter(function(x){ return !adHidden(x) && !isForkAd(x.id); })) : null, mainB = typeof mainOf === 'function' ? mainOf((mm0.buy || []).filter(function(x){ return !adHidden(x); })) : null;
   AD.draft = AD.draft || {};
   $('#adWarn').hidden = !m.autoOn;
@@ -3537,7 +3537,7 @@ function renderAds(){
     var gap = top ? (AD.side === 'sell' ? a.price - top : top - a.price) : null;
     return '<div class="adc' + (off ? ' adoff' : '') + '" data-adid="' + esc(a.id) + '"><div class="h"><b>' + (AD.side === 'sell' ? 'Продажа' : 'Покупка') + (pos > -1 && !off ? ' <i class="adpos">№' + (pos + 1) + '</i>' : '') + '</b>' +
       (spr !== null && !off ? '<span class="adspr' + (spr < 0.3 ? ' bad' : '') + '">спред ' + spr.toFixed(2) + '</span>' : '') +
-      '<span class="adst' + (off ? ' off' : '') + '">' + (off ? 'скрыто' : 'показано') + '</span></div>' +
+      '<span class="adst' + (off ? ' off' : '') + '">' + (off ? (a.offHid ? 'скрыто (офлайн)' : 'скрыто') : 'показано') + '</span></div>' +
       '<div class="note admeta">' + esc(a.methods || '') + (a.avail ? ' · ' + sp(NF.format(a.avail)) + ' USDT' : '') + (a.max ? ' · ' + moneyS(a.min * 100) + '–' + moneyS(a.max * 100) : '') + '</div>' +
       '<div class="pr"><button type="button" data-adst="-0.05">−5</button><button type="button" data-adst="-0.01">−1</button><input type="text" inputmode="decimal" data-adp value="' + esc(dv) + '"' + (dv !== a.price.toFixed(2) ? ' class="draft"' : '') + '><button type="button" data-adst="0.01">+1</button><button type="button" data-adst="0.05">+5</button><button type="button" class="go" data-adset title="Поставить цену (Enter)">✓</button></div>' +
       '<div class="adft"><button type="button" data-adtog="' + (off ? 1 : 0) + '">' + (off ? '▶ Показать' : '⏸ Скрыть') + '</button>' +
@@ -3556,10 +3556,10 @@ function renderAds(){
   else if (b.err) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Не получилось: ' + esc(b.err) + '</div>';
   else if (!b.ads.length) $('#adBook').innerHTML = '<div class="empty" style="padding:10px">Пусто.</div>';
   else $('#adBook').innerHTML = b.ads.map(function(x, i){
-    if (promo[i]) return '<div class="bkr"><span class="bn">⭐</span><span class="bp" style="color:var(--muted)">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.nick || '—') + '<small>реклама биржи, стоит сверху не по цене</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + '</span></div>';
+    if (promo[i]) return '<div class="bkr" data-bi="' + i + '"><span class="bn">⭐</span><span class="bp" style="color:var(--muted)">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.nick || '—') + '<small>реклама биржи, стоит сверху не по цене</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + '</span></div>';
     var nPos = 0; for (var j = 0; j <= i; j++) if (!promo[j]) nPos++;
     if (x.pos) nPos = x.pos;
-    return '<div class="bkr' + (x.mine ? ' me' : '') + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.notListed ? '⚠️ нет в выдаче Bybit (оффлайн?) · ' : '') + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
+    return '<div class="bkr' + (x.mine ? ' me' : '') + '" data-bi="' + i + '"><span class="bn">' + nPos + '</span><span class="bp">' + x.price.toFixed(2) + '</span><span class="bw">' + esc(x.mine ? 'Ты' : (x.nick || '—')) + '<small>' + (x.notListed ? '⚠️ нет в выдаче Bybit (оффлайн?) · ' : '') + (x.orders ? x.orders + ' сд.' : '') + (x.rate ? ' · ' + Math.round(x.rate * (x.rate <= 1 ? 100 : 1)) + '%' : '') + (x.methods ? ' · ' + esc(x.methods) : '') + '</small></span><span class="bl">' + (x.max ? moneyS(x.min * 100) + '–' + moneyS(x.max * 100) : '') + (x.avail ? '<br>' + sp(NF0.format(x.avail)) + ' USDT' : '') + '</span></div>';
   }).join('');
 }
 /* 🍴 вилка: какое объявление вилочное, порог и автовилка — в lsettings/main.fork; состояние — с сервера */
