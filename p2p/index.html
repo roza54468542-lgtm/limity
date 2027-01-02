@@ -1429,7 +1429,6 @@ details.setg .setb>section.card{margin:8px 0 0}
       <button class="tab" data-tab="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>Торговля<span class="nbdg" id="navTradeBdg" hidden></span></button>
       <button class="tab" data-tab="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>Карты</button>
       <button class="tab" data-tab="profit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Профит</button>
-      <button class="tab ttab" data-tab="tback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Назад</button>
       <button class="tab ttab" data-tab="ads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Объявления</button>
       <button class="tab ttab" data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Ордера<span class="nbdg" id="navOrdBdg" hidden></span></button>
       <button class="tab ttab" data-tab="chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z"/></svg>Чаты</button>
@@ -6098,7 +6097,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '480ab6011b', UPD_WAIT = false;
+var P2P_BUILD = '3fb4c32942', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
@@ -6184,11 +6183,15 @@ if (APK){
 }
 
 /* ================= навигация: «Торговля» = Объявления · Ордера · Чаты; «Ещё» убрано в Настройки ================= */
-var TRADE_V = {ads:1, orders:1, chats:1}, NAV_LAST = 'home';
+var TRADE_V = {ads:1, orders:1, chats:1}, NAV_LAST = 'home', NAV_PUSHED = false;
+window.addEventListener('popstate', function(e){ if (e.state && e.state.trade) return; /* закрылось окошко — остаёмся в «Торговле» */ if (NAV_PUSHED && !openSh && TRADE_V[S.view]){ NAV_PUSHED = false; go(NAV_LAST || 'home'); } });
 function p2pNav(){
   var tr = !!TRADE_V[S.view], ts = document.getElementById('tsub');
   if (tr && PR.tradeSub !== S.view){ PR.tradeSub = S.view; savePrefs(); }
-  if (!tr && /^(home|cards|profit)$/.test(S.view || '')) NAV_LAST = S.view;
+  if (!tr && /^(home|cats|cards|profit)$/.test(S.view || '')) NAV_LAST = S.view;
+  // системное «назад» (жест/кнопка телефона) из «Торговли» — туда, где был до неё
+  if (tr && !NAV_PUSHED){ try { history.pushState({trade:1}, ''); NAV_PUSHED = true; } catch (e) {} }
+  if (!tr && NAV_PUSHED){ NAV_PUSHED = false; try { ignorePop = true; history.back(); } catch (e) { ignorePop = false; } }
   document.querySelectorAll('.nav .ttab[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.documentElement.classList.toggle('in-trade', tr);
   if (ts){ ts.hidden = !tr; ts.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }

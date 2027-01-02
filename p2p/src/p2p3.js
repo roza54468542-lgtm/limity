@@ -224,11 +224,15 @@ if (APK){
 }
 
 /* ================= навигация: «Торговля» = Объявления · Ордера · Чаты; «Ещё» убрано в Настройки ================= */
-var TRADE_V = {ads:1, orders:1, chats:1}, NAV_LAST = 'home';
+var TRADE_V = {ads:1, orders:1, chats:1}, NAV_LAST = 'home', NAV_PUSHED = false;
+window.addEventListener('popstate', function(e){ if (e.state && e.state.trade) return; /* закрылось окошко — остаёмся в «Торговле» */ if (NAV_PUSHED && !openSh && TRADE_V[S.view]){ NAV_PUSHED = false; go(NAV_LAST || 'home'); } });
 function p2pNav(){
   var tr = !!TRADE_V[S.view], ts = document.getElementById('tsub');
   if (tr && PR.tradeSub !== S.view){ PR.tradeSub = S.view; savePrefs(); }
-  if (!tr && /^(home|cards|profit)$/.test(S.view || '')) NAV_LAST = S.view;
+  if (!tr && /^(home|cats|cards|profit)$/.test(S.view || '')) NAV_LAST = S.view;
+  // системное «назад» (жест/кнопка телефона) из «Торговли» — туда, где был до неё
+  if (tr && !NAV_PUSHED){ try { history.pushState({trade:1}, ''); NAV_PUSHED = true; } catch (e) {} }
+  if (!tr && NAV_PUSHED){ NAV_PUSHED = false; try { ignorePop = true; history.back(); } catch (e) { ignorePop = false; } }
   document.querySelectorAll('.nav .ttab[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.documentElement.classList.toggle('in-trade', tr);
   if (ts){ ts.hidden = !tr; ts.querySelectorAll('[data-tab]').forEach(function(b){ if (b.getAttribute('data-tab') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }

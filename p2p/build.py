@@ -32,7 +32,6 @@ TABS = [
 ]
 
 TTABS = [
-    ('tback', 'Назад', '<path d="M15 5l-7 7 7 7"/>'),
     ('ads', 'Объявления', '<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6"/>'),
     ('orders', 'Ордера<span class="nbdg" id="navOrdBdg" hidden></span>', '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/>'),
     ('chats', 'Чаты', '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z"/>'),
