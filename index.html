@@ -3215,6 +3215,7 @@ function processOrders(){
     var pend = ordPending(o).length;
     if (!pend && (o.done || o.need)) return false;
     if ((o.created || o.firstSeen || 0) < since) return false;
+    var t0 = o.created || o.firstSeen || 0; if (t0 >= 1798830000000 && t0 < 1798869480000) return false;   // ночь 01→02.01.2027: база была недоступна, записано вручную — без дублей
     if (o.fiatCurrency && String(o.fiatCurrency).toUpperCase() !== 'UAH') return false;
     if (o.claimBy && o.claimBy !== DEV && Date.now() - (o.claimAt || 0) < 120000) return false;
     if (pend) return true;
