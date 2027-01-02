@@ -573,3 +573,9 @@ details.setg .setb>section.card{margin:8px 0 0}
   html.in-trade .nav .ttab[data-tab="tback"]{flex:0 0 64px;opacity:.8}
   html.in-trade main,html.in-trade #view{padding-bottom:calc(var(--navh,64px) + 16px + env(safe-area-inset-bottom,0px))}
 }
+
+/* фильтр ордеров по датам */
+.ordd{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.ordd::-webkit-scrollbar{display:none}
+.ordd button,.ordd-cal{flex:0 0 auto;min-height:36px;border:0;border-radius:999px;padding:0 14px;background:var(--surface-2);color:var(--muted);font:600 13.5px/36px var(--f-body);position:relative;white-space:nowrap}
+.ordd button[aria-pressed="true"],.ordd-cal.on{background:color-mix(in srgb,var(--navi,#4C8DFF) 26%,var(--surface-2));color:var(--ink)}
+.ordd-cal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}

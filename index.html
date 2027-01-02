@@ -1593,6 +1593,8 @@ function FirebaseStore(db){
     setPToday: function(p){ return db.collection('psettings').doc('today').set(p); },
     /* карты, добавленные через Telegram: бот кладёт их в lbot/newcards, забирает одно устройство (транзакция) */
     takeNewCards: function(){ var ref = db.collection('lbot').doc('newcards'); return db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ var o = d.exists ? d.data() : {}, a = []; try { a = JSON.parse(o.all || '[]'); } catch(e){} if (!a.length) return []; tx.set(ref, {all:'[]', takenAt:Date.now()}); return a; }); }); },
+    /* ордера за период (для фильтра по датам старше 7 дней) — разовое чтение */
+    ordersRange: function(from, to){ return db.collection('lorders').where('firstSeen', '>=', from).where('firstSeen', '<', to).get().then(function(q){ return q.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; }).filter(function(o){ return o && o.orderId; }); }); },
     /* «застолбить» ордер, чтобы его не обработали два устройства сразу */
     claim: function(id, dev){ var ref = db.collection('lorders').doc(id); return db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ var o = d.exists ? d.data() : null; if (!o || o.done) return false; if (o.claimBy && o.claimBy !== dev && Date.now() - (o.claimAt || 0) < 120000) return false; tx.update(ref, {claimBy:dev, claimAt:Date.now()}); return true; }); }).catch(function(e){ console.error(e); return false; }); }
   };

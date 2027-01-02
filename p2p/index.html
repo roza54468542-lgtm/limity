@@ -1376,6 +1376,12 @@ details.setg .setb>section.card{margin:8px 0 0}
   html.in-trade main,html.in-trade #view{padding-bottom:calc(var(--navh,64px) + 16px + env(safe-area-inset-bottom,0px))}
 }
 
+/* фильтр ордеров по датам */
+.ordd{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.ordd::-webkit-scrollbar{display:none}
+.ordd button,.ordd-cal{flex:0 0 auto;min-height:36px;border:0;border-radius:999px;padding:0 14px;background:var(--surface-2);color:var(--muted);font:600 13.5px/36px var(--f-body);position:relative;white-space:nowrap}
+.ordd button[aria-pressed="true"],.ordd-cal.on{background:color-mix(in srgb,var(--navi,#4C8DFF) 26%,var(--surface-2));color:var(--ink)}
+.ordd-cal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -2211,6 +2217,8 @@ function FirebaseStore(db){
     setPToday: function(p){ return db.collection('psettings').doc('today').set(p); },
     /* карты, добавленные через Telegram: бот кладёт их в lbot/newcards, забирает одно устройство (транзакция) */
     takeNewCards: function(){ var ref = db.collection('lbot').doc('newcards'); return db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ var o = d.exists ? d.data() : {}, a = []; try { a = JSON.parse(o.all || '[]'); } catch(e){} if (!a.length) return []; tx.set(ref, {all:'[]', takenAt:Date.now()}); return a; }); }); },
+    /* ордера за период (для фильтра по датам старше 7 дней) — разовое чтение */
+    ordersRange: function(from, to){ return db.collection('lorders').where('firstSeen', '>=', from).where('firstSeen', '<', to).get().then(function(q){ return q.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; }).filter(function(o){ return o && o.orderId; }); }); },
     /* «застолбить» ордер, чтобы его не обработали два устройства сразу */
     claim: function(id, dev){ var ref = db.collection('lorders').doc(id); return db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ var o = d.exists ? d.data() : null; if (!o || o.done) return false; if (o.claimBy && o.claimBy !== dev && Date.now() - (o.claimAt || 0) < 120000) return false; tx.update(ref, {claimBy:dev, claimAt:Date.now()}); return true; }); }).catch(function(e){ console.error(e); return false; }); }
   };
@@ -5339,15 +5347,45 @@ function ordRow(o){
     '<span class="md"><b>' + money(o.fiat || 0, true) + '</b><span>' + exBadge(o.ex) + esc(o.counterparty || '—') + (o.crypto ? ' · ' + sp(NF.format(+o.crypto)) + ' USDT' : '') + (o.unitPrice ? ' · ' + esc(o.unitPrice) : '') + '</span></span>' +
     '<span class="rt">' + ordStatus(o) + (ordDeadline(o) ? '<span class="tmr" data-dl="' + ordDeadline(o) + '">⏱ ' + timerTxt(ordDeadline(o)) + '</span>' : '<span>' + ordTime(o) + '</span>') + '</span></button>';
 }
+function ordDayStart(d){ return Date.parse(d + 'T00:00:00+02:00'); }
+function ordRange(){   // [from, to) по выбранному фильтру дат
+  var d = P2.ordD || '7', t0 = ordDayStart(kyivDay()), D = 86400000;
+  if (d === 'today') return [t0, t0 + D];
+  if (d === 'yest') return [t0 - D, t0];
+  if (d === '30') return [t0 - 29 * D, t0 + D];
+  if (/^\d{4}-\d\d-\d\d$/.test(d)){ var a = ordDayStart(d); return [a, a + D]; }
+  return [t0 - 6 * D, t0 + D];
+}
+function ordSrc(){   // ордера из живой подписки (7 дней) или разово загруженные за более старый период
+  var r = ordRange(), need = r[0] < Date.now() - 7 * 86400000 + 3600000;
+  if (!need) return S.orders;
+  var key = r[0] + '-' + r[1];
+  if (P2.ordOld && P2.ordOld.key === key) return P2.ordOld.list || [];
+  if (!P2.ordLoading || P2.ordLoading !== key){
+    P2.ordLoading = key;
+    store.ordersRange(r[0] - 86400000, r[1]).then(function(l){ P2.ordOld = {key:key, list:l}; }).catch(function(e){ P2.ordOld = {key:key, list:[], err:e.message}; }).then(function(){ P2.ordLoading = null; render(); });
+  }
+  return null;
+}
 function vOrders(){
-  var f = P2.ordF, ex = P2.ex;
-  var list = S.orders.filter(function(o){ return (ex === 'all' || (o.ex || 'okx') === ex) && (f === 'all' || (f === 'open' ? o.status === 'new' : f === 'buy' ? o.side === 'buy' : f === 'sell' ? o.side === 'sell' : true)); })
+  var f = P2.ordF, ex = P2.ex, rg = ordRange(), src = f === 'open' ? S.orders : ordSrc();
+  var dt = function(o){ return +o.created || +o.firstSeen || 0; };
+  var list = (src || []).filter(function(o){ return f === 'open' || (dt(o) >= rg[0] && dt(o) < rg[1]); }).filter(function(o){ return (ex === 'all' || (o.ex || 'okx') === ex) && (f === 'all' || (f === 'open' ? o.status === 'new' : f === 'buy' ? o.side === 'buy' : f === 'sell' ? o.side === 'sell' : true)); })
     .sort(function(a, b){ return (a.status === 'new' ? 0 : 1) - (b.status === 'new' ? 0 : 1) || (b.created || 0) - (a.created || 0); });
   var h = '<div class="chips-ex">' + [['all','Все биржи']].concat(EXCH).map(function(x){ var dis = x[0] !== 'all' && !exOn(x[0]); return '<button type="button" data-p2ex="' + x[0] + '" aria-pressed="' + (ex === x[0]) + '"' + (dis ? ' disabled' : '') + '>' + (x[0] === 'all' ? x[1] : exBadge(x[0])) + '</button>'; }).join('') + '</div>';
   var subs = [['open','Открытые'],['all','Все'],['buy','Покупки'],['sell','Продажи']], ix = 0; subs.forEach(function(x, i){ if (x[0] === f) ix = i; });
   h += '<div class="seg" style="--n:4"><span class="ind" style="--idx:' + ix + '"></span>' + subs.map(function(x){ return '<button data-p2of="' + x[0] + '" aria-pressed="' + (x[0] === f) + '">' + x[1] + '</button>'; }).join('') + '</div>';
-  h += '<section class="card">' + (list.length ? '<div class="ordl">' + list.slice(0, 120).map(ordRow).join('') + '</div>' : '<div class="empty">' + (f === 'open' ? 'Открытых ордеров нет.' : 'Ордеров за последние 7 дней нет.') + '</div>') + '</section>';
-  h += '<p class="note">Здесь ордера за последние 7 дней. Нажми на ордер, чтобы увидеть детали, карты и квитанции. Внутри — чат с клиентом, карта, таймер, «Я оплатил» и отпуск USDT.</p>';
+  if (f !== 'open'){
+    var dd = P2.ordD || '7', isDate = /^\d{4}-/.test(dd);
+    h += '<div class="ordd">' + [['today','Сегодня'],['yest','Вчера'],['7','7 дней'],['30','30 дней']].map(function(x){ return '<button type="button" data-p2od="' + x[0] + '" aria-pressed="' + (dd === x[0]) + '">' + x[1] + '</button>'; }).join('') +
+      '<label class="ordd-cal' + (isDate ? ' on' : '') + '">📅 ' + (isDate ? dd.slice(8, 10) + '.' + dd.slice(5, 7) : 'Дата') + '<input type="date" id="ordDate" max="' + kyivDay() + '" value="' + (isDate ? dd : '') + '"></label></div>';
+    var sum = function(s){ return list.filter(function(o){ return o.side === s && o.status === 'completed'; }).reduce(function(t, o){ return t + (+o.fiat || 0); }, 0); };
+    if (src) h += '<div class="note" style="margin:0 2px 6px">' + list.length + ' ордеров · покупки ' + moneyS(sum('buy')) + ' · продажи ' + moneyS(sum('sell')) + ' (завершённые)</div>';
+  }
+  if (f !== 'open' && !src){ h += '<section class="card"><div class="empty">Загружаю ордера за этот период…</div></section>'; return h; }
+  if (P2.ordOld && P2.ordOld.err && f !== 'open' && src === P2.ordOld.list) h += '<p class="note" style="color:var(--warn)">Не получилось загрузить: ' + esc(P2.ordOld.err) + '</p>';
+  h += '<section class="card">' + (list.length ? '<div class="ordl">' + list.slice(0, 120).map(ordRow).join('') + '</div>' : '<div class="empty">' + (f === 'open' ? 'Открытых ордеров нет.' : 'Ордеров за этот период нет.') + '</div>') + '</section>';
+  h += '<p class="note">Период выбирается кнопками над списком (старше 7 дней — загружаются по запросу). Нажми на ордер, чтобы увидеть детали, карты и квитанции. Внутри — чат с клиентом, карта, таймер, «Я оплатил» и отпуск USDT.</p>';
   return h;
 }
 
@@ -5414,11 +5452,12 @@ applyDense();
 
 /* ---------- клики P2P ---------- */
 document.addEventListener('click', function(e){
-  var t = e.target.closest('[data-p2go],[data-p2ord],[data-p2ex],[data-p2of],[data-p2dense]'); if (!t || t.closest('.sheet')) return;
+  var t = e.target.closest('[data-p2go],[data-p2ord],[data-p2ex],[data-p2of],[data-p2od],[data-p2dense]'); if (!t || t.closest('.sheet')) return;
   if (t.hasAttribute('data-p2dense')){ PR.dense = !PR.dense; savePrefs(); applyDense(); return render(); }
   if (t.hasAttribute('data-p2ord')){ var o = byId(S.orders, t.getAttribute('data-p2ord')); if (o) openOx(o); return; }
   if (t.hasAttribute('data-p2ex')){ P2.ex = t.getAttribute('data-p2ex'); return render(); }
   if (t.hasAttribute('data-p2of')){ P2.ordF = t.getAttribute('data-p2of'); return render(); }
+  if (t.hasAttribute('data-p2od')){ P2.ordD = t.getAttribute('data-p2od'); return render(); }
   var g = t.getAttribute('data-p2go');
   if (g === 'debts'){ PROF.state.view = 'debts'; return go('profit'); }
   if (g === 'auto') return openAutoPanel();
@@ -5474,6 +5513,8 @@ function glassesCard(C, td){
         (c.done ? '<small class="gp' + ((c.profit || 0) < 0 ? ' neg' : '') + '">' + ((c.profit || 0) < 0 ? '−' : '+') + moneyS(Math.abs(c.profit || 0)).replace('−', '') + '</small>' : '<small>ещё ≈ ' + moneyS((c.need || 0) * (c.avgSell || 0)) + '</small>') + '</button>';
     }).join('') + '</div><p class="note" style="margin:6px 0 0">Каждая продажа — стакан. Покупки наливают сначала самый старый. Полный стакан — профит записан.</p></section>';
 }
+
+document.addEventListener('change', function(e){ if (e.target && e.target.id === 'ordDate' && e.target.value){ P2.ordD = e.target.value; render(); } });
 
 /* ================= P2P, этап 2: ордер + чат, светофор, квитанции, клиенты, апелляции ================= */
 var P2SET = function(){ return Object.assign({autoOn:false, sellTpl:'Здравствуйте! Карта для оплаты: {card} ({bank}, {name}). После оплаты пришлите, пожалуйста, квитанцию.', buyTpl:'Здравствуйте! Сейчас оплачу, квитанцию пришлю сюда.', phrases:['Здравствуйте!','Оплатил, квитанция в чате','Пришлите, пожалуйста, квитанцию','Деньги пришли, отпускаю','Спасибо за сделку! 🤝']}, (S.set || {}).p2p || {}); };
@@ -6097,7 +6138,7 @@ document.addEventListener('click', function(e){
 
 /* 🔄 автообновление: при возврате в приложение и раз в 10 минут проверяем, не вышла ли новая версия.
    Окно открыто (вводишь сумму) — не мешаем, обновимся после закрытия */
-var P2P_BUILD = '3fb4c32942', UPD_WAIT = false;
+var P2P_BUILD = '3bcad13607', UPD_WAIT = false;
 function updCheck(){
   if (P2P_BUILD === 'dev' || location.protocol !== 'https:') return;
   fetch('./?u=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
